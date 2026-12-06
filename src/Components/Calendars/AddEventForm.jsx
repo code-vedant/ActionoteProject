@@ -1,140 +1,235 @@
 import React, { useState } from "react";
-import DatePicker from "react-datepicker";
-import { useForm } from "react-hook-form";
 import CalendarService from "@/Services/calendar.service";
-import "react-datepicker/dist/react-datepicker.css";
-import PopupHolder from "../Popups/PopupHolder";
-import { ClockLoader } from "react-spinners";
 
-function AddEventForm({ accessToken }) {
-  const { handleSubmit, register, reset } = useForm();
+const EVENT_COLORS = [
+  { label: "Royal Blue", hex: "#2563eb" },
+  { label: "Sky", hex: "#0ea5e9" },
+  { label: "Emerald", hex: "#10b981" },
+  { label: "Amber", hex: "#f59e0b" },
+  { label: "Rose", hex: "#f43f5e" },
+  { label: "Violet", hex: "#8b5cf6" },
+];
+
+function toDateTimeLocalValue(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  const h = String(date.getHours()).padStart(2, "0");
+  const min = String(date.getMinutes()).padStart(2, "0");
+  return `${y}-${m}-${d}T${h}:${min}`;
+}
+
+function getDefaultStart() {
+  return toDateTimeLocalValue(new Date());
+}
+
+function getDefaultEnd() {
+  const end = new Date();
+  end.setHours(end.getHours() + 1);
+  return toDateTimeLocalValue(end);
+}
+
+function AddEventForm({ accessToken, onEventCreated }) {
+  const [title, setTitle] = useState("");
+  const [startDate, setStartDate] = useState(getDefaultStart);
+  const [endDate, setEndDate] = useState(getDefaultEnd);
+  const [description, setDescription] = useState("");
+  const [color, setColor] = useState("#2563eb");
+
   const [loading, setLoading] = useState(false);
-  const [startDate, setStartDate] = useState(new Date());
-  const [endDate, setEndDate] = useState(new Date());
+  const [notice, setNotice] = useState(null);
 
-  const addEvent = async (data) => {
+  const handleResetForm = () => {
+    setTitle("");
+    setDescription("");
+    setStartDate(getDefaultStart());
+    setEndDate(getDefaultEnd());
+    setColor("#2563eb");
+    setNotice(null);
+  };
+
+  const addEvent = async (e) => {
+    e.preventDefault();
+    if (!title.trim()) {
+      setNotice({ type: "error", text: "Please enter an event title." });
+      return;
+    }
+
+    const startObj = new Date(startDate);
+    const endObj = new Date(endDate || startDate);
+
+    if (endObj < startObj) {
+      setNotice({
+        type: "error",
+        text: "End time cannot be earlier than start time.",
+      });
+      return;
+    }
+
     try {
       setLoading(true);
+      setNotice(null);
+
       const eventData = {
-        title: data.title,
-        description: data.description,
-        startDate: startDate.toISOString(),
-        endDate: endDate.toISOString(),
+        title: title.trim(),
+        description: description.trim(),
+        startDate: startObj.toISOString(),
+        endDate: endObj.toISOString(),
+        color,
       };
-      const res = await CalendarService.saveEvent(eventData, accessToken);
-      console.log("Event added:", res);
-      reset();
+
+      await CalendarService.saveEvent(eventData, accessToken);
+      handleResetForm();
+      setNotice({ type: "success", text: "Event added to calendar." });
+      setTimeout(() => setNotice(null), 3000);
+      onEventCreated?.();
     } catch (error) {
       console.error("Error adding event:", error);
+      setNotice({
+        type: "error",
+        text: "Failed to add event. Please try again.",
+      });
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <>
-      {loading && (
-        <PopupHolder>
-          <ClockLoader
-            color="#39a2ff"
-            size={100}
-            speedMultiplier={4}
-            className="fixed inset-0 z-50 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
-          />
-        </PopupHolder>
-      )}
-      <div className="w-full h-full bg-[#ffffff] dark:bg-[#282828] shadow-md">
-        <h1 className="w-full text-[4vh] text-center text-sky-blue px-7 border-b-2 border-b-sky-blue">
-          Add Event
-        </h1>
-        <form
-          onSubmit={handleSubmit(addEvent)}
-          className="flex flex-col gap-5 py-5 w-full h-[calc(100%-6.49vh)] px-5"
-        >
+    <div className="flex h-full w-full flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-5 text-slate-900 shadow-sm dark:border-white/10 dark:bg-[#151a24] dark:text-slate-100">
+      <div>
+        {/* Card Header */}
+        <div className="mb-4 border-b border-slate-100 pb-3.5 dark:border-white/10">
+          <h2 className="text-base font-semibold text-slate-950 dark:text-white">
+            Quick Add Event
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-400">
+            Schedule a new block or reminder
+          </p>
+        </div>
+
+        {/* Form */}
+        <form onSubmit={addEvent} className="space-y-4">
           <div>
-            <label htmlFor="title" className="block mb-1">
-              Title:
+            <label
+              htmlFor="sidebar-event-title"
+              className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300"
+            >
+              Title
             </label>
             <input
               type="text"
-              id="title"
-              name="title"
-              className="w-full p-2 bg-white border-[1px] dark:border-none dark:bg-[#363636] dark:text-white border-black px-3 rounded-full outline-none "
-              {...register("title", { required: true })}
+              id="sidebar-event-title"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Sprint planning, client call..."
+              className="w-full rounded-xl border border-slate-200 bg-[#f7f9fc] px-3.5 py-2.5 text-xs font-medium text-slate-900 outline-none transition focus:border-blue-600 focus:bg-white dark:border-white/10 dark:bg-white/[0.04] dark:text-white"
             />
           </div>
 
-          <div className="w-full">
-            <label htmlFor="startDate" className="block mb-1">
-              Start Date:
-            </label>
-            <DatePicker
-              selected={startDate}
-              onChange={(date) => setStartDate(date)}
-              showTimeSelect
-              timeFormat="hh:mm aa"
-              timeIntervals={15}
-              timeCaption="Time"
-              dateFormat="MMMM d, yyyy h:mm aa"
-              popperPlacement="bottom-end"
-              popperClassName="custom-dropdown"
-              className="w-full p-2 bg-white border-[1px] dark:border-none dark:bg-[#363636] dark:text-white border-black px-3 rounded-full outline-none"
-            />
+          {/* Color Tag Swatches */}
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+              Color tag
+            </span>
+            <div className="flex items-center gap-1.5">
+              {EVENT_COLORS.map((c) => (
+                <button
+                  key={c.hex}
+                  type="button"
+                  title={c.label}
+                  onClick={() => setColor(c.hex)}
+                  style={{ backgroundColor: c.hex }}
+                  className={`h-4 w-4 rounded-full transition ${
+                    color === c.hex
+                      ? "scale-110 ring-2 ring-blue-600 ring-offset-2 dark:ring-offset-[#151a24]"
+                      : "opacity-75 hover:opacity-100"
+                  }`}
+                />
+              ))}
+            </div>
           </div>
 
-          <div className="w-full">
-            <label htmlFor="endDate" className="block mb-1">
-              End Date:
+          <div>
+            <label
+              htmlFor="sidebar-start-date"
+              className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300"
+            >
+              Starts
             </label>
-            <DatePicker
-              selected={endDate}
-              onChange={(date) => setEndDate(date)}
-              showTimeSelect
-              timeFormat="hh:mm aa"
-              timeIntervals={15}
-              timeCaption="Time"
-              dateFormat="MMMM d, yyyy h:mm aa"
-              popperPlacement="bottom-end"
-              popperClassName="custom-dropdown"
-              inputClassName="w-full p-2 border rounded"
-              style={{ width: "100%" }}
-              className="w-full p-2 bg-white border-[1px] dark:border-none dark:bg-[#363636] dark:text-white border-black px-3 rounded-full outline-none"
+            <input
+              type="datetime-local"
+              id="sidebar-start-date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-[#f7f9fc] px-3 py-2 text-xs font-medium text-slate-900 outline-none transition focus:border-blue-600 focus:bg-white dark:border-white/10 dark:bg-white/[0.04] dark:text-white"
             />
           </div>
 
           <div>
-            <label htmlFor="description" className="block mb-1">
-              Description:
+            <label
+              htmlFor="sidebar-end-date"
+              className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300"
+            >
+              Ends
             </label>
-            <textarea
-              id="description"
-              name="description"
-              rows="5"
-              className="w-full bg-white border-[1px] dark:border-none dark:bg-[#363636] dark:text-white border-black px-3 rounded-xl outline-none "
-              {...register("description", { required: true })}
+            <input
+              type="datetime-local"
+              id="sidebar-end-date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-[#f7f9fc] px-3 py-2 text-xs font-medium text-slate-900 outline-none transition focus:border-blue-600 focus:bg-white dark:border-white/10 dark:bg-white/[0.04] dark:text-white"
             />
           </div>
 
-          <div className="flex justify-center items-center flex-col gap-2">
+          <div>
+            <label
+              htmlFor="sidebar-description"
+              className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300"
+            >
+              Description
+            </label>
+            <textarea
+              id="sidebar-description"
+              rows={3}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Agenda, notes, or meeting link..."
+              className="w-full resize-none rounded-xl border border-slate-200 bg-[#f7f9fc] p-3 text-xs text-slate-900 outline-none transition focus:border-blue-600 focus:bg-white dark:border-white/10 dark:bg-white/[0.04] dark:text-white"
+            />
+          </div>
+
+          {notice && (
+            <p
+              className={`text-xs font-semibold ${
+                notice.type === "error"
+                  ? "text-rose-600 dark:text-rose-400"
+                  : "text-emerald-600 dark:text-emerald-400"
+              }`}
+            >
+              {notice.text}
+            </p>
+          )}
+
+          <div className="flex flex-col gap-2 pt-1">
             <button
               type="submit"
               disabled={loading}
-              className="w-full px-4 py-2 bg-[#39a2ff] text-white rounded-full hover:bg-blue-500"
+              className="w-full rounded-full bg-[#101c32] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-blue-600 dark:hover:bg-blue-500"
             >
-              {loading ? "Adding..." : "Add Event"}
+              {loading ? "Adding event..." : "Add event"}
             </button>
-            <div className="separator border-[1px]  rounded-full border-black dark:border-gray-300 w-10/12"></div>
+
             <button
               type="button"
-              onClick={() => reset()}
-              className="w-full px-4 py-2 bg-gray-300 font-light text-black hover:text-white rounded-full hover:bg-red-500"
+              onClick={handleResetForm}
+              className="w-full rounded-full px-4 py-2 text-xs font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
             >
-              Cancel
+              Clear form
             </button>
           </div>
         </form>
       </div>
-    </>
+    </div>
   );
 }
 

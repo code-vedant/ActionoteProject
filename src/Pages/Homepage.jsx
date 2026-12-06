@@ -155,7 +155,7 @@ export default function Homepage() {
         <nav className="flex items-center justify-between rounded-full bg-[#101c32] py-2 pl-3 pr-2 shadow-xl shadow-blue-950/10">
           <Link to="/" className="flex items-center gap-2" aria-label="Actionote home">
            <BrandLogo />
-            <span className="text-lg font-bold tracking-tight text-white">Actionote<span className="text-blue-400">.</span></span>
+           <span className="text-lg font-bold tracking-tight text-white">Actionote<span className="text-blue-400">.</span></span>
           </Link>
           <div className="hidden items-center gap-8 md:flex">
             {navItems.map(([label, id]) => (

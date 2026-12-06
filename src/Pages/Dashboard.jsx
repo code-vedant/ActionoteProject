@@ -6,7 +6,6 @@ import SideBar from "@/Components/SideBar";
 import TagsService from "@/Services/tags.service";
 import { setTags } from "@/Store/tags.store";
 import { ScreenProvider } from "@/context/ScreenContext";
-import { BrandLogo } from "@/Components/BrandLogo";
 
 const MOTIVATORS = [
   "You've got this!",
@@ -32,12 +31,10 @@ function Dashboard() {
     []
   );
 
-  // Set page title without react-helmet
   useEffect(() => {
     document.title = "Dashboard | Actionote";
   }, []);
 
-  // Auto-hide navbar on downward scroll
   useEffect(() => {
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
@@ -53,7 +50,6 @@ function Dashboard() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Close profile popover when clicking outside or pressing Escape
   useEffect(() => {
     if (!viewBox) return;
 
@@ -74,7 +70,6 @@ function Dashboard() {
     };
   }, [viewBox]);
 
-  // Load user tags into Redux
   useEffect(() => {
     if (!accessToken) return;
     const fetchUserTags = async () => {
@@ -93,40 +88,51 @@ function Dashboard() {
   return (
     <ScreenProvider>
       <main className="min-h-screen w-full overflow-x-hidden bg-[#fbfcfe] text-slate-900 selection:bg-blue-200 selection:text-blue-950 dark:bg-[#0b1018] dark:text-slate-100">
+        {/* Persistent Sidebar Rail (Desktop) & Drawer (Mobile) */}
+        <SideBar viewSidebar={viewSidebar} handleview={handleSidebarToggle} />
+
         {/* Top Navigation Bar */}
         <header
-          className={`fixed left-0 top-0 z-30 flex h-16 w-full items-center justify-between border-b border-slate-200/80 bg-[#fbfcfe]/90 px-4 backdrop-blur-md transition-transform duration-300 dark:border-white/[0.07] dark:bg-[#0b1018]/90 sm:px-6 ${
+          className={`fixed left-0 top-0 z-20 flex h-16 w-full items-center justify-between border-b border-slate-200/80 bg-[#fbfcfe]/90 px-4 backdrop-blur-md transition-all duration-300 dark:border-white/[0.07] dark:bg-[#0b1018]/90 sm:px-6 ${
             isNavbarVisible ? "translate-y-0" : "-translate-y-full"
-          }`}
+          } ${viewSidebar ? "md:pl-72" : "md:pl-24"}`}
         >
-          {/* Left: Sidebar Toggle + Brand */}
+          {/* Left: Mobile Drawer Trigger + Brand Title (shown when sidebar rail is collapsed on desktop) */}
           <div className="flex items-center gap-3">
-            <SideBar
-              viewSidebar={viewSidebar}
-              handleview={handleSidebarToggle}
-            />
-
-            <Link
-              to="/dashboard"
-              className={`flex items-center gap-2 transition-all duration-300 ${
-                viewSidebar ? "md:pl-52" : ""
-              }`}
+            <button
+              type="button"
+              onClick={handleSidebarToggle}
+              aria-label="Open menu"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 md:hidden dark:border-white/10 dark:bg-[#151a24] dark:text-slate-200"
             >
-                <BrandLogo />
-              <span className="text-lg font-bold tracking-tight text-slate-950 dark:text-white">
+              <svg className="h-4 w-4" viewBox="0 0 20 20" fill="none">
+                <path
+                  d="M3.5 6h13M3.5 10h9M3.5 14h13"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
+
+            {!viewSidebar && (
+              <Link
+                to="/dashboard"
+                className="text-lg font-bold tracking-tight text-slate-950 dark:text-white"
+              >
                 Actionote<span className="text-blue-600">.</span>
-              </span>
-            </Link>
+              </Link>
+            )}
           </div>
 
           {/* Right: User Profile Trigger & Dropdown */}
-          <div ref={menuRef} className="relative">
+          <div ref={menuRef} className="relative ml-auto">
             <button
               type="button"
               onClick={() => setViewBox((prev) => !prev)}
               aria-expanded={viewBox}
               aria-label="Open account menu"
-              className="flex items-center gap-2.5 rounded-full border border-slate-200/90 bg-white py-1 pl-1 pr-3 shadow-xs transition hover:border-blue-600 dark:border-white/10 dark:bg-[#151a24] dark:hover:border-blue-500"
+              className="flex items-center gap-2.5 rounded-full border border-slate-200/90 bg-white py-1 pl-1 pr-3 shadow-2xs transition hover:border-blue-600 dark:border-white/10 dark:bg-[#151a24] dark:hover:border-blue-500"
             >
               <img
                 src={user?.avatar || shiba}
@@ -153,10 +159,8 @@ function Dashboard() {
               </svg>
             </button>
 
-            {/* Profile Popover */}
             {viewBox && (
               <div className="absolute right-0 top-12 z-50 w-72 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xl shadow-slate-900/15 dark:border-white/10 dark:bg-[#151a24]">
-                {/* Top Motivator Pill */}
                 <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-white/10">
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-blue-600 dark:text-blue-400">
                     <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />
@@ -172,7 +176,6 @@ function Dashboard() {
                   </button>
                 </div>
 
-                {/* User Info */}
                 <div className="mb-4 flex items-center gap-3">
                   <img
                     src={user?.avatar || shiba}
@@ -189,7 +192,6 @@ function Dashboard() {
                   </div>
                 </div>
 
-                {/* Quick Navigation Cards */}
                 <div className="grid grid-cols-2 gap-2.5">
                   <Link
                     to="/dashboard/profile"
@@ -238,10 +240,10 @@ function Dashboard() {
           </div>
         </header>
 
-        {/* Main Workspace Outlet */}
+        {/* Main Workspace Outlet (Always clears the 76px icon rail on desktop) */}
         <section
           className={`mt-16 min-h-[calc(100vh-4rem)] w-full transition-all duration-300 ${
-            viewSidebar ? "md:pl-[260px]" : ""
+            viewSidebar ? "md:pl-64" : "md:pl-[76px]"
           }`}
         >
           <Outlet />
