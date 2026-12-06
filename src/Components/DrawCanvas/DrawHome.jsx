@@ -15,7 +15,6 @@ function DrawHome() {
   }, []);
 
   useEffect(() => {
-    if (!accessToken) return;
     let isMounted = true;
 
     const fetchDrawings = async () => {

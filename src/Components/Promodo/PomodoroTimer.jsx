@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useSelector } from "react-redux";
 import { PomodoService } from "@/Services/pomodoro.service";
+import TodoService from "@/Services/todo.service";
 
 const PRESETS = [
   { label: "Classic 25/5", focus: 25, shortBreak: 5, longBreak: 15, rounds: 4 },
@@ -36,6 +37,8 @@ const PomodoroTimer = () => {
 
   // Session Configuration
   const [projectName, setProjectName] = useState("");
+  const [availableTasks, setAvailableTasks] = useState([]);
+  const [selectedTaskId, setSelectedTaskId] = useState("");
   const [focusMinutes, setFocusMinutes] = useState(25);
   const [roundBreak, setRoundBreak] = useState(5);
   const [sessionBreak, setSessionBreak] = useState(15);
@@ -57,6 +60,14 @@ const PomodoroTimer = () => {
 
   const completedSessionRef = useRef(false);
 
+  useEffect(() => {
+    let active = true;
+    TodoService.getAgenda(undefined, undefined, accessToken)
+      .then((items) => { if (active) setAvailableTasks(items.filter((item) => item.type === "task" && !item.status)); })
+      .catch((error) => console.error("Unable to load tasks for focus session", error));
+    return () => { active = false; };
+  }, [accessToken]);
+
   // Sync page title with live countdown
   useEffect(() => {
     const mins = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
@@ -75,6 +86,7 @@ const PomodoroTimer = () => {
       shortBreak: roundBreak,
       longBreak: sessionBreak,
       cycles: rounds,
+      taskId: selectedTaskId || undefined,
     };
 
     try {
@@ -106,7 +118,7 @@ const PomodoroTimer = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [projectName, focusMinutes, roundBreak, sessionBreak, rounds, accessToken]);
+  }, [projectName, focusMinutes, roundBreak, sessionBreak, rounds, accessToken, selectedTaskId]);
 
   const resetTimerState = useCallback(
     (nextFocusMins = focusMinutes) => {
@@ -319,9 +331,11 @@ const PomodoroTimer = () => {
                     placeholder="Deep work session..."
                     className="min-w-[160px] flex-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 outline-none transition focus:border-blue-600 dark:border-white/10 dark:bg-[#151a24] dark:text-white sm:text-sm"
                   />
-                  <span className="font-medium text-slate-500 dark:text-slate-400">
-                    for
-                  </span>
+                  <select value={selectedTaskId} onChange={(e) => { setSelectedTaskId(e.target.value); const task = availableTasks.find((item) => item._id === e.target.value); if (task) setProjectName(task.title); }} disabled={isRunning} className="min-w-[150px] rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 dark:border-white/10 dark:bg-[#151a24] dark:text-white">
+                    <option value="">No linked task</option>
+                    {availableTasks.map((task) => <option key={task._id} value={task._id}>{task.title}</option>)}
+                  </select>
+                  <span className="font-medium text-slate-500 dark:text-slate-400">for</span>
                   <div className="inline-flex items-center gap-1.5">
                     <input
                       type="number"

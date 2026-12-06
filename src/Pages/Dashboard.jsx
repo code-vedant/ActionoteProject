@@ -71,7 +71,6 @@ function Dashboard() {
   }, [viewBox]);
 
   useEffect(() => {
-    if (!accessToken) return;
     const fetchUserTags = async () => {
       try {
         const res = await TagsService.getUserTags(accessToken);

@@ -71,7 +71,6 @@ const DiaryHome = () => {
 
   // Load all entries once and index by YYYY-MM-DD
   useEffect(() => {
-    if (!accessToken) return;
     let isMounted = true;
 
     const loadAllEntries = async () => {

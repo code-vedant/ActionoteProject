@@ -6,6 +6,7 @@ import MonthlyGoalService from "@/Services/monthlyGoal.service";
 import TagsService from "@/Services/tags.service";
 import { setTags } from "@/Store/tags.store";
 import TodoDashboardBox from "@/Components/Todo/TodoDashboardBox";
+import UnifiedAgenda from "@/Components/Dashboard/UnifiedAgenda";
 
 const FALLBACK_QUOTES = [
   {
@@ -153,7 +154,6 @@ const DashboardHome = () => {
   const dispatch = useDispatch();
 
   useEffect(() => {
-    if (!accessToken) return;
     const fetchUserTags = async () => {
       try {
         const res = await TagsService.getUserTags(accessToken);
@@ -221,9 +221,7 @@ const DashboardHome = () => {
       setGoalData(goalSummary);
     };
 
-    if (accessToken) {
-      fetchStats();
-    }
+    fetchStats();
   }, [accessToken]);
 
   const getQuote = async () => {
@@ -274,6 +272,8 @@ const DashboardHome = () => {
             ))}
           </div>
         </div>
+
+        <UnifiedAgenda />
 
         {/* Main Bento Grid */}
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">

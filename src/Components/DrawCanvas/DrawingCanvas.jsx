@@ -462,7 +462,7 @@ function DrawingCanvas() {
 
   // Load existing saved drawing into world origin (0,0) as a movable base layer
   useEffect(() => {
-    if (isNewDrawing || !accessToken) return;
+    if (isNewDrawing) return;
     let isMounted = true;
 
     const loadDrawing = async () => {

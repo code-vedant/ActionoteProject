@@ -80,7 +80,6 @@ const CalendarPage = () => {
 
   // Fetch Calendar Events
   useEffect(() => {
-    if (!accessToken) return;
     let isMounted = true;
 
     const fetchEvents = async () => {

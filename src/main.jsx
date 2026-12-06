@@ -7,6 +7,7 @@ import Login from './Pages/Login.jsx';
 import Signup from './Pages/Signup.jsx';
 import Dashboard from './Pages/Dashboard.jsx';
 import Homepage from './Pages/Homepage.jsx';
+import ProductPage from './Pages/ProductPage.jsx';
 import { ThemeProvider } from './context/ThemeContext.jsx';
 import { Provider } from 'react-redux';
 import store from './Store/Store.js';
@@ -27,13 +28,17 @@ import AuthLayout from './Binders/AuthLayout.jsx';
 
 const router = createBrowserRouter([
   {
-    path: '/',
+    path: "/",
     element: <App />,
     errorElement: <NotFound />,
     children: [
       {
-        path: '/',
+        index: true,
         element: <Homepage />,
+      },
+      {
+        path: 'products',
+        element: <ProductPage />,
       },
     ],
   },

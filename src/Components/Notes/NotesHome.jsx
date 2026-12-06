@@ -1,12 +1,10 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import NotesService from "../../Services/notes.service";
-import { useSelector } from "react-redux";
 import NotesBox from "./NotesBox";
 import { encrypt } from "@/Binders/Encypt";
 
 function NotesHome() {
-  const accessToken = useSelector((state) => state.auth.accessToken);
   const [notesData, setNotesData] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -17,7 +15,6 @@ function NotesHome() {
   }, []);
 
   useEffect(() => {
-    if (!accessToken) return;
     let isMounted = true;
 
     const fetchNotes = async () => {
@@ -38,7 +35,7 @@ function NotesHome() {
     return () => {
       isMounted = false;
     };
-  }, [accessToken]);
+  }, []);
 
   const availableTags = useMemo(() => {
     const tagSet = new Set();

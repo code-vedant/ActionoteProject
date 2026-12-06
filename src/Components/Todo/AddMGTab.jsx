@@ -1,4 +1,5 @@
 import MonthlyGoalService from "@/Services/monthlyGoal.service";
+import TodoService from "@/Services/todo.service";
 import React, { useState } from "react";
 import { useSelector } from "react-redux";
 
@@ -13,8 +14,14 @@ function AddMGTab({ onSuccess }) {
   const [month, setMonth] = useState(currentMonthStr);
   const [priority, setPriority] = useState("medium");
   const [selectedTags, setSelectedTags] = useState([]);
+  const [tasks, setTasks] = useState([]);
+  const [taskIds, setTaskIds] = useState([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  React.useEffect(() => {
+    TodoService.getAgenda(undefined, undefined, accessToken).then((items) => setTasks(items.filter((item) => item.type === "task"))).catch(() => {});
+  }, [accessToken]);
 
   const toggleTag = (tagId) => {
     setSelectedTags((prev) =>
@@ -31,6 +38,7 @@ function AddMGTab({ onSuccess }) {
     setMonth(currentMonthStr);
     setPriority("medium");
     setSelectedTags([]);
+    setTaskIds([]);
     setError("");
   };
 
@@ -52,6 +60,7 @@ function AddMGTab({ onSuccess }) {
           month,
           priority,
           tags: selectedTags,
+          taskIds,
         },
         accessToken
       );
@@ -148,6 +157,8 @@ function AddMGTab({ onSuccess }) {
           ))}
         </div>
       </div>
+
+      {tasks.length > 0 && <div><label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">Tasks contributing to this goal</label><select multiple value={taskIds} onChange={(e) => setTaskIds(Array.from(e.target.selectedOptions, (option) => option.value))} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/10 dark:bg-[#151a24]"><option disabled value="">Select tasks (Ctrl/Cmd for multiple)</option>{tasks.map((task) => <option key={task._id} value={task._id}>{task.title}</option>)}</select></div>}
 
       {/* Tag Chips */}
       {tags.length > 0 && (

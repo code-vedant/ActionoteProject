@@ -135,12 +135,10 @@ function MGBox({ refreshTrigger = 0 }) {
           </div>
         ) : (
           goals.map((goal) => (
-            <ContentBarMG
-              task={goal}
-              key={goal._id || goal.id}
-              accessToken={accessToken}
-              onRefresh={fetchGoals}
-            />
+            <div key={goal._id || goal.id} className="space-y-2">
+              <ContentBarMG task={goal} accessToken={accessToken} onRefresh={fetchGoals} />
+              {goal.taskProgress?.total > 0 && <div className="px-1"><div className="mb-1 flex justify-between text-[10px] text-slate-500"><span>{goal.taskProgress.completed}/{goal.taskProgress.total} linked tasks complete</span><span>{goal.taskProgress.percentage}%</span></div><div className="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10"><div className="h-full rounded-full bg-blue-600" style={{ width: `${goal.taskProgress.percentage}%` }} /></div></div>}
+            </div>
           ))
         )}
       </div>

@@ -22,7 +22,6 @@ const useFetchTodo = (currentDate, accessToken) => {
   const [error, setError] = useState(null);
 
   const fetchTodo = useCallback(async () => {
-    if (!accessToken) return;
     setLoading(true);
     setError(null);
     try {

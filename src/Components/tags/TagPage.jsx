@@ -43,7 +43,6 @@ function TagPage() {
   };
 
   const fetchUserTags = useCallback(async () => {
-    if (!accessToken) return;
     setLoading(true);
     try {
       const res = await TagsService.getUserTags(accessToken);

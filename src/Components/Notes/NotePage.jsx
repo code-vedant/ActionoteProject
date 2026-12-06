@@ -3,6 +3,7 @@ import TinyRTE from "./RTE";
 import { useNavigate, useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import NotesService from "@/Services/notes.service";
+import TodoService from "@/Services/todo.service";
 import TagBar from "../tags/TagBar";
 import { decrypt, encrypt } from "@/Binders/Encypt";
 import PopupHolder from "../Popups/PopupHolder";
@@ -17,8 +18,16 @@ function NotePage() {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [selectedTagIds, setSelectedTagIds] = useState([]);
+  const [taskOptions, setTaskOptions] = useState([]);
+  const [linkedTodo, setLinkedTodo] = useState("");
   const [loading, setLoading] = useState(false);
   const [statusNotice, setStatusNotice] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    TodoService.getAgenda(undefined, undefined, accessToken).then((items) => { if (active) setTaskOptions(items.filter((item) => item.type === "task")); }).catch(() => {});
+    return () => { active = false; };
+  }, [accessToken]);
 
   useEffect(() => {
     document.title = `${title.trim() || "Untitled Note"} | Notes | Actionote`;
@@ -35,6 +44,7 @@ function NotePage() {
           setPrevData(note);
           setTitle(note?.title || "");
           setContent(note?.content || "");
+          setLinkedTodo(note?.linkedTodo?._id || note?.linkedTodo || "");
           setSelectedTagIds(
             Array.isArray(note?.tags)
               ? note.tags.map((t) => (typeof t === "string" ? t : t._id))
@@ -51,6 +61,7 @@ function NotePage() {
         setTitle("");
         setContent("");
         setSelectedTagIds([]);
+        setLinkedTodo("");
       }
     };
 
@@ -82,6 +93,7 @@ function NotePage() {
         title: title.trim() || "Untitled Note",
         content,
         tags: selectedTagIds,
+        linkedTodo: linkedTodo || null,
       };
       const response = await NotesService.saveNote(payload, accessToken);
       setStatusNotice({ type: "success", text: "Note saved." });
@@ -106,6 +118,7 @@ function NotePage() {
         title: title.trim() || "Untitled Note",
         content,
         tags: selectedTagIds,
+        linkedTodo: linkedTodo || null,
       };
       await NotesService.updateNote(decryptedId, payload, accessToken);
       setPrevData((prev) => ({
@@ -153,6 +166,13 @@ function NotePage() {
         onSubmit={handleSaveNew}
         className="mx-auto max-w-4xl space-y-5"
       >
+        <div className="mx-auto max-w-4xl rounded-xl border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-[#151a24]">
+          <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">Link note to task</label>
+          <select value={linkedTodo} onChange={(e) => setLinkedTodo(e.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-white/10 dark:bg-[#0b1018]">
+            <option value="">No linked task</option>
+            {taskOptions.map((task) => <option key={task._id} value={task._id}>{task.title}</option>)}
+          </select>
+        </div>
         {/* Top Action Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button

@@ -3,6 +3,10 @@ import api from "./api.js";
 const URL = `${import.meta.env.VITE_BASE_URL}/todo`;
 
 const TodoService = {
+  getAgenda: async (start, end, accessToken) => {
+    const response = await api.get(`${URL}/agenda`, { headers: { Authorization: `Bearer ${accessToken}` }, params: { start, end } });
+    return response.data?.data?.items || [];
+  },
   getTodosByDate: async (date, accessToken) => {
     try {
       const response = await api.get(`${URL}/by-date`, {

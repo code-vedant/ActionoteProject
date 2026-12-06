@@ -315,21 +315,62 @@ export default function Homepage() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-slate-200/80 dark:border-white/[0.07]">
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between">
-          <Link to="/" className="flex items-center gap-2.5">
-            <img src={logo} alt="" className="h-7 w-7 object-contain" />
-            <span className="font-bold tracking-tight">Actionote<span className="text-blue-600">.</span></span>
-          </Link>
-          <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
-            <button onClick={() => scrollTo("features")} className="transition hover:text-blue-600">Features</button>
-            <button onClick={() => scrollTo("how-it-works")} className="transition hover:text-blue-600">How it works</button>
-            <button onClick={() => scrollTo("faq")} className="transition hover:text-blue-600">FAQ</button>
-            <Link to="/login" className="transition hover:text-blue-600">Log in</Link>
-            <Link to="/register" className="transition hover:text-blue-600">Create account</Link>
+      {/* Footer — inspired by the reference, using Actionote's own palette */}
+      <footer className="mx-4 mb-4 overflow-hidden rounded-[2rem] bg-[#061432] text-white sm:mx-6 lg:mx-8">
+        <div className="relative overflow-hidden">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-25"
+            style={{ backgroundImage: "linear-gradient(to right, rgba(148,163,184,.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,.22) 1px, transparent 1px)", backgroundSize: "100px 100px" }}
+          />
+          <div className="relative mx-auto grid max-w-6xl gap-12 px-7 pb-20 pt-20 sm:px-10 lg:grid-cols-[1.7fr_1fr_1fr_1fr] lg:gap-16 lg:pb-24 lg:pt-24">
+            <div>
+              <Link to="/" className="inline-flex items-center gap-3" aria-label="Actionote home">
+                <BrandLogo />
+                <span className="text-2xl font-bold tracking-tight">Actionote<span className="text-blue-400">.</span></span>
+              </Link>
+              <p className="mt-6 max-w-xs text-sm leading-7 text-slate-300">
+                One calm workspace for your tasks, notes, calendar, goals and focus sessions. Plan with clarity and make progress every day.
+              </p>
+              <div className="mt-8 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs text-blue-100">
+                <span className="h-2 w-2 rounded-full bg-blue-400" /> Made for intentional work
+              </div>
+            </div>
+
+            <div>
+              <h3 className="mb-6 text-sm font-semibold text-slate-400">Product</h3>
+              <ul className="space-y-4 text-sm">
+                <li><button onClick={() => scrollTo("features")} className="transition hover:text-blue-400">Features</button></li>
+                <li><button onClick={() => scrollTo("how-it-works")} className="transition hover:text-blue-400">How it works</button></li>
+                <li><Link to="/register" className="transition hover:text-blue-400">Get started</Link></li>
+              </ul>
+            </div>
+
+            <div>
+              <h3 className="mb-6 text-sm font-semibold text-slate-400">Explore</h3>
+              <ul className="space-y-4 text-sm">
+                <li><button onClick={() => scrollTo("features")} className="transition hover:text-blue-400">Tasks &amp; Notes</button></li>
+                <li><button onClick={() => scrollTo("features")} className="transition hover:text-blue-400">Calendar &amp; Goals</button></li>
+                <li><button onClick={() => scrollTo("features")} className="transition hover:text-blue-400">Focus Timer</button></li>
+                <li><button onClick={() => scrollTo("faq")} className="transition hover:text-blue-400">FAQs</button></li>
+              </ul>
+            </div>
+
+            <div>
+              <h3 className="mb-6 text-sm font-semibold text-slate-400">Account</h3>
+              <ul className="space-y-4 text-sm">
+                <li><Link to="/login" className="transition hover:text-blue-400">Log in</Link></li>
+                <li><Link to="/register" className="transition hover:text-blue-400">Create account</Link></li>
+                <li><button onClick={() => scrollTo("faq")} className="transition hover:text-blue-400">Help &amp; FAQs</button></li>
+              </ul>
+            </div>
           </div>
-          <p className="text-xs text-slate-400 dark:text-slate-500">© {new Date().getFullYear()} Actionote. Made for intentional work.</p>
+          <div className="relative mx-auto max-w-6xl px-5 pb-5 sm:px-10">
+            <div className="flex flex-col gap-3 rounded-t-3xl border border-white/10 bg-white/[0.07] px-6 py-6 text-xs text-slate-300 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+              <span>© {new Date().getFullYear()} Actionote. All rights reserved.</span>
+              <span>Plan better. Focus deeper. Do more.</span>
+            </div>
+          </div>
         </div>
       </footer>
     </main>

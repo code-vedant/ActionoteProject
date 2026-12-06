@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
-import CalendarService from "@/Services/calendar.service";
+import TodoService from "@/Services/todo.service";
+import { useSelector } from "react-redux";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -21,8 +21,8 @@ function isSameDay(a, b) {
 }
 
 function CalendarComponent() {
-  const accessToken = useSelector((state) => state.auth.accessToken);
   const [apiEvents, setApiEvents] = useState([]);
+  const accessToken = useSelector((state) => state.auth.accessToken);
   const [loading, setLoading] = useState(true);
 
   const [currentDate, setCurrentDate] = useState(() => new Date());
@@ -32,25 +32,24 @@ function CalendarComponent() {
   const today = useMemo(() => new Date(), []);
 
   useEffect(() => {
-    if (!accessToken) return;
     let isMounted = true;
 
     const fetchEvents = async () => {
       setLoading(true);
       try {
-        const response = await CalendarService.getEvents(accessToken);
-        const list = Array.isArray(response) ? response : response?.data || [];
+        const list = await TodoService.getAgenda(undefined, undefined, accessToken);
         if (isMounted) {
           setApiEvents(
             list.map((event) => ({
-              id: event._id,
-              title: event.title,
-              start: new Date(event.startDate),
-              end: new Date(event.endDate || event.startDate),
-              color: event.color || "#2563eb",
+              id: event._id || event.id,
+              type: event.type || "event",
+              title: event.title || event.content,
+              start: new Date(event.startDate || event.scheduledStart || event.dueDate),
+              end: new Date(event.endDate || event.scheduledEnd || event.startDate || event.dueDate),
+              color: event.type === "task" ? (event.status ? "#16a34a" : "#7c3aed") : (event.color || "#2563eb"),
               location: event.location || "",
               description: event.description || "",
-              allDay: Boolean(event.allDay),
+              allDay: Boolean(event.allDay || (event.type === "task" && !event.scheduledStart)),
             }))
           );
         }

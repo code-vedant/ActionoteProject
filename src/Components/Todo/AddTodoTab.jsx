@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import TodoService from "@/Services/todo.service";
+import MonthlyGoalService from "@/Services/monthlyGoal.service";
 import { useSelector } from "react-redux";
 
 function AddTodoTab({ onSuccess }) {
@@ -11,10 +12,20 @@ function AddTodoTab({ onSuccess }) {
   const [status, setStatus] = useState(false);
   const [priority, setPriority] = useState("medium");
   const [dueDate, setDueDate] = useState(todayStr);
+  const [scheduledStart, setScheduledStart] = useState("");
+  const [scheduledEnd, setScheduledEnd] = useState("");
+  const [goals, setGoals] = useState([]);
+  const [goalIds, setGoalIds] = useState([]);
   const [selectedTags, setSelectedTags] = useState([]);
   const [description, setDescription] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  React.useEffect(() => {
+    MonthlyGoalService.getGoalsByMonth(todayStr.slice(0, 7), accessToken)
+      .then((res) => setGoals(Array.isArray(res?.data) ? res.data : []))
+      .catch(() => {});
+  }, [accessToken, todayStr]);
 
   const toggleTag = (tagId) => {
     setSelectedTags((prev) =>
@@ -29,6 +40,9 @@ function AddTodoTab({ onSuccess }) {
     setStatus(false);
     setPriority("medium");
     setDueDate(todayStr);
+    setScheduledStart("");
+    setScheduledEnd("");
+    setGoalIds([]);
     setSelectedTags([]);
     setDescription("");
     setError("");
@@ -50,6 +64,9 @@ function AddTodoTab({ onSuccess }) {
           status,
           priority,
           dueDate,
+          scheduledStart: scheduledStart || undefined,
+          scheduledEnd: scheduledEnd || undefined,
+          goalIds,
           tags: selectedTags,
           description: description.trim(),
         },
@@ -122,6 +139,12 @@ function AddTodoTab({ onSuccess }) {
           />
         </div>
       </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div><label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">Schedule start</label><input type="datetime-local" value={scheduledStart} onChange={(e) => setScheduledStart(e.target.value)} className="w-full rounded-xl border border-slate-200 bg-[#f7f9fc] px-2 py-1.5 text-xs dark:border-white/10 dark:bg-white/[0.04]" /></div>
+        <div><label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">Schedule end</label><input type="datetime-local" value={scheduledEnd} onChange={(e) => setScheduledEnd(e.target.value)} min={scheduledStart || undefined} className="w-full rounded-xl border border-slate-200 bg-[#f7f9fc] px-2 py-1.5 text-xs dark:border-white/10 dark:bg-white/[0.04]" /></div>
+      </div>
+      {goals.length > 0 && <div><label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">Connect to monthly goal</label><select multiple value={goalIds} onChange={(e) => setGoalIds(Array.from(e.target.selectedOptions, (option) => option.value))} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/10 dark:bg-[#151a24]"><option disabled value="">Select goals (Ctrl/Cmd for multiple)</option>{goals.map((goal) => <option key={goal._id} value={goal._id}>{goal.title}</option>)}</select></div>}
 
       {/* Status */}
       <div>
