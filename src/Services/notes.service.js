@@ -1,4 +1,4 @@
-import axios from "axios";
+import api from "./api.js";
 
 const URL = import.meta.env.VITE_BASE_URL + "/notes";
 
@@ -22,7 +22,7 @@ const handleApiError = (error) => {
 const NotesService = {
   async getAllNotes(accessToken) {
     try {
-      const response = await axios.get(`${URL}/user`, {
+      const response = await api.get(`${URL}/user`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       console.log("response: ", response.data);
@@ -35,7 +35,7 @@ const NotesService = {
 
   async saveNote(note, accessToken) {
     try {
-      const response = await axios.post(`${URL}/save`, note, {
+      const response = await api.post(`${URL}/save`, note, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       return response.data;
@@ -46,7 +46,7 @@ const NotesService = {
 
   async updateNote(noteId, updatedNote, accessToken) {
     try {
-      const response = await axios.post(`${URL}/update/${noteId}`, updatedNote, {
+      const response = await api.post(`${URL}/update/${noteId}`, updatedNote, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       return response.data;
@@ -57,7 +57,7 @@ const NotesService = {
 
   async deleteNote(noteId, accessToken) {
     try {
-      const response = await axios.delete(`${URL}/delete/${noteId}`, {
+      const response = await api.delete(`${URL}/delete/${noteId}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       return response.data;
@@ -68,7 +68,7 @@ const NotesService = {
 
   async getNoteById(noteId, accessToken) {
     try {
-      const response = await axios.get(`${URL}/${noteId}`, {
+      const response = await api.get(`${URL}/${noteId}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       return response.data;

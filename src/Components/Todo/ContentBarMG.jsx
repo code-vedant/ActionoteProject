@@ -1,115 +1,98 @@
-// ContentBar.js
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import TagBar from "../tags/TagBar";
-import penBlue from "../../assets/Icons/penBlue.webp";
-import deleteRed from "../../assets/Icons/deleteRed.webp";
-import check from "../../assets/Icons/check.webp";
-import checkbox from "../../assets/Icons/checkbox.webp";
-import TodoService from "../../Services/todo.service"; // Ensure correct path to the service
 import MonthlyGoalService from "@/Services/monthlyGoal.service";
-import { useTheme } from "@/context/ThemeContext";
 
-function ContentBarMG({ task, accessToken }) {
-  const { theme } = useTheme();
+function ContentBarMG({ task, accessToken, onRefresh }) {
+  const [isChecked, setIsChecked] = useState(Boolean(task.status));
+  const [deleted, setDeleted] = useState(false);
 
-  const [isChecked, setIsChecked] = useState(task.status);
-
-  const handleCheckboxChange = () => {
-    setIsChecked(!isChecked);
-    handleTaskCompletion(); // Update task completion status
-  };
-
-  const handleTaskCompletion = async () => {
+  const handleCheckboxChange = async () => {
+    const nextStatus = !isChecked;
+    setIsChecked(nextStatus);
     try {
       await MonthlyGoalService.updateGoal(
         task._id,
-        { status: !isChecked },
+        { status: nextStatus },
         accessToken
       );
+      onRefresh?.();
     } catch (error) {
-      console.error("Failed to update task completion", error);
+      setIsChecked(!nextStatus);
+      console.error("Failed to update goal completion", error);
     }
   };
 
   const handleDelete = async () => {
+    setDeleted(true);
     try {
       await MonthlyGoalService.deleteGoal(task._id, accessToken);
+      onRefresh?.();
     } catch (error) {
-      console.error("Failed to delete task", error);
+      setDeleted(false);
+      console.error("Failed to delete goal", error);
     }
   };
 
-  const bgColor = useMemo(() => {
-    const bgColors = [
-      "#FFDEE9",
-      "#B5FFFC",
-      "#FFD5E5",
-      "#C3F3FF",
-      "#FFFAE3",
-      "#E3F6FD",
-      "#D1FFD7",
-      "#FFF4D2",
-      "#FBE4FF",
-      "#FFEBE9",
-    ];
-    return bgColors[Math.floor(Math.random() * bgColors.length)];
-  }, []);
-
-  const bgColorDark = useMemo(() => {
-    const bgColors = [
-      "#1C1C1C", // Slightly darker than #282828
-      "#202020", // Neutral dark gray
-      "#242424", // Off-black with a soft tone
-      "#333333", // Classic dark gray with enough contrast
-      "#3A3A3A", // Medium-dark gray for slight variation
-      "#1A1A1A", // Deep black-gray
-      "#191919", // Rich off-black
-      "#303030", // Neutral medium dark gray
-      "#373737", // Slightly warm dark gray
-    ];
-    return bgColors[Math.floor(Math.random() * bgColors.length)];
-  }, []);
-  
+  if (deleted) return null;
 
   return (
     <div
-      className="grid grid-cols-[10%,70%,20%] items-center rounded-lg shadow-sm px-2 py-1 w-full"
-      style={{ backgroundColor: theme === "dark" ? bgColorDark : bgColor }}
+      className={`group flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 transition ${
+        isChecked
+          ? "border-slate-100 bg-slate-50/70 dark:border-white/[0.05] dark:bg-white/[0.02]"
+          : "border-slate-200/80 bg-[#f7f9fc] hover:border-blue-300 dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-blue-500/40"
+      }`}
     >
-      <div className="w-full h-full flex justify-center items-center aspect-square">
-        <img
-          src={isChecked ? check : checkbox}
-          alt={isChecked ? "Task completed" : "Task not completed"}
-          onClick={handleCheckboxChange}
-          className="w-10/12 lg:w-3/6 lg:h-3/6 cursor-pointer"
-        />
-      </div>
+      <button
+        type="button"
+        onClick={handleCheckboxChange}
+        aria-label={isChecked ? "Mark goal incomplete" : "Mark goal complete"}
+        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${
+          isChecked
+            ? "border-blue-600 bg-blue-600 text-white"
+            : "border-slate-300 bg-white hover:border-blue-600 dark:border-slate-600 dark:bg-transparent"
+        }`}
+      >
+        {isChecked && (
+          <svg className="h-3 w-3" viewBox="0 0 20 20" fill="none">
+            <path
+              d="m4 10 4 4 8-8"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        )}
+      </button>
 
-      <div className="w-full h-full flex flex-col justify-start items-center px-2">
+      <div className="min-w-0 flex-1">
         <h4
-          className={`text-gray-800 dark:text-white truncate font-semibold w-full ${
-            isChecked ? "line-through text-gray-400" : ""
+          className={`truncate text-sm font-medium ${
+            isChecked
+              ? "text-slate-400 line-through dark:text-slate-500"
+              : "text-slate-800 dark:text-slate-100"
           }`}
         >
           {task.title}
         </h4>
-        <div className="w-full h-4 mt-1">
-          <TagBar tags={task?.tags} />
-        </div>
+        {Array.isArray(task.tags) && task.tags.length > 0 && (
+          <div className="mt-1">
+            <TagBar tags={task.tags} />
+          </div>
+        )}
       </div>
 
-      <div className="btns flex w-full h-full items-center justify-end space-x-2">
-        {/* <button onClick={true} className="text-white w-8 h-8 hover:scale-125 flex justify-center items-center transition-transform">
-          <img src={penBlue} className="w-4/5 h-4/5" alt="Edit" />
-        </button> */}
-
-        <button
-          onClick={handleDelete}
-          className="text-white w-8 h-8 hover:scale-125 flex justify-center items-center transition-transform"
-        >
-          <img src={deleteRed} className="w-4/5 h-4/5" alt="Delete" />
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={handleDelete}
+        aria-label="Delete goal"
+        className="shrink-0 rounded-lg p-1.5 text-slate-400 opacity-100 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400 sm:opacity-0 sm:group-hover:opacity-100"
+      >
+        <svg className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="none">
+          <path d="M4 6h12M8 6V4h4v2m-5 3v6m4-6v6M5 6l1 11h8l1-11" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
     </div>
   );
 }

@@ -1,44 +1,51 @@
-import React from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
-import AuthService from '@/Services/auth.service';
-import { logout } from '@/Store/auth.store';
+import React, { useState } from "react";
+import { useDispatch } from "react-redux";
+import { useNavigate } from "react-router-dom";
+import AuthService from "@/Services/auth.service";
+import { logout } from "@/Store/auth.store";
 
 function LogoutBtn() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const accessToken = useSelector((state) => state.auth.accessToken);
+  const [loading, setLoading] = useState(false);
 
   const handleLogout = async () => {
+    if (loading) return;
+    setLoading(true);
     try {
-      if (!accessToken) {
-        throw new Error("Access token is not available.");
-      }
-      // Call the logout API service
-      await AuthService.logout(accessToken);
-
-      // Clear the local storage tokens
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('refreshToken');
-
-      // Dispatch the logout action
-      dispatch(logout());
-
-      // Redirect to the homepage or login page
-      navigate('/');
+      await AuthService.logout();
     } catch (error) {
-      console.error('Logout failed:', error);
+      console.error("Logout request failed:", error);
+    } finally {
+      dispatch(logout());
+      setLoading(false);
+      navigate("/login", { replace: true });
     }
   };
 
   return (
-    <div>
-      <button 
-        onClick={handleLogout} 
-        className="text-xl border-[1px] border-red-600 w-11/12 h-10 rounded-full font-light text-black dark:text-white transition duration-200 ease-in-out transform hover:bg-red-500">
-        Logout
-      </button>
-    </div>
+    <button
+      type="button"
+      onClick={handleLogout}
+      disabled={loading}
+      className="flex w-full items-center justify-between rounded-full border border-rose-200/80 bg-rose-50/60 px-4 py-2.5 text-xs font-semibold text-rose-600 transition hover:border-rose-600 hover:bg-rose-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-50 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-400 dark:hover:border-rose-500 dark:hover:bg-rose-500 dark:hover:text-white"
+    >
+      <span>{loading ? "Logging out..." : "Log out"}</span>
+      <svg
+        className="h-3.5 w-3.5 shrink-0"
+        viewBox="0 0 20 20"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path
+          d="M12.5 5.5 17 10l-4.5 4.5M17 10H8M11 3.5H5.5A1.5 1.5 0 0 0 4 5v10a1.5 1.5 0 0 0 1.5 1.5H11"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </button>
   );
 }
 

@@ -1,260 +1,272 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
+import React, { useEffect, useState } from "react";
 import TinyRTE from "./RTE";
 import { useNavigate, useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
-import Select from "react-select";
 import NotesService from "@/Services/notes.service";
-import { useTheme } from "@/context/ThemeContext";
 import TagBar from "../tags/TagBar";
 import { decrypt, encrypt } from "@/Binders/Encypt";
 import PopupHolder from "../Popups/PopupHolder";
-import { Helmet } from "react-helmet";
-import { ClockLoader } from "react-spinners";
 
 function NotePage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const accessToken = useSelector((state) => state.auth.accessToken);
-  const tags = useSelector((state) => state.tags.tags);
-  const { theme } = useTheme();
-  const [prevData, setPrevData] = useState(null);
-  const [loading, setLoading] = useState(false); 
-  const [messagePopup, setMessagePopup] = useState(false);
-  const [tagsOptions, setTagsOptions] = useState([]);
-  const [tagsValue, setTagsValue] = useState([]);
+  const allTags = useSelector((state) => state.tags.tags || []);
 
-  const { register, handleSubmit, setValue, reset } = useForm({
-    defaultValues: {
-      title: "",
-      content: "",
-      tags: [],
-    },
-  });
+  const [prevData, setPrevData] = useState(null);
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
+  const [selectedTagIds, setSelectedTagIds] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [statusNotice, setStatusNotice] = useState(null);
 
   useEffect(() => {
-    if (!tags) return;
-  
-    const options = tags.map((tag, index) => {
-      const tagId = tag?._id || `tag-id-${index}`;
-      const tagName = tag?.name || `Unknown-${index}`;
-  
-      return {
-        value: tagId,
-        label: tagName,
-        key: tagId,
-      };
-    });
-  
-    setTagsOptions(options);
-  }, [tags]);
+    document.title = `${title.trim() || "Untitled Note"} | Notes | Actionote`;
+  }, [title]);
 
   useEffect(() => {
     const fetchNote = async () => {
       if (id !== "new") {
         try {
-          setLoading(true); 
+          setLoading(true);
           const decryptedId = decrypt(id);
-          const notes = await NotesService.getNoteById(decryptedId, accessToken);
-          setPrevData(notes.data);
-          reset({
-            title: notes.data?.title || "",
-            content: notes.data?.content || "",
-            tags:
-              notes.data?.tags.map((tag) => ({
-                value: tag._id,
-                label: tag.name,
-                key: tag._id,
-              })) || [],
-          });
-          setLoading(false);
+          const res = await NotesService.getNoteById(decryptedId, accessToken);
+          const note = res.data;
+          setPrevData(note);
+          setTitle(note?.title || "");
+          setContent(note?.content || "");
+          setSelectedTagIds(
+            Array.isArray(note?.tags)
+              ? note.tags.map((t) => (typeof t === "string" ? t : t._id))
+              : []
+          );
         } catch (error) {
-          console.error("Error fetching notes:", error.message);
+          console.error("Error fetching note:", error.message);
+          setStatusNotice({ type: "error", text: "Unable to load note." });
+        } finally {
           setLoading(false);
         }
       } else {
-        reset({ title: "", content: "", tags: [] });
+        setPrevData(null);
+        setTitle("");
+        setContent("");
+        setSelectedTagIds([]);
       }
     };
 
     fetchNote();
-  }, [id, reset, accessToken]);
+  }, [id, accessToken]);
 
-  const onSubmit = async (data) => {
+  const toggleTag = (tagId) => {
+    setSelectedTagIds((prev) =>
+      prev.includes(tagId)
+        ? prev.filter((item) => item !== tagId)
+        : [...prev, tagId]
+    );
+  };
+
+  const handleSaveNew = async (e) => {
+    e.preventDefault();
+    if (!title.trim() && !content.trim()) {
+      setStatusNotice({
+        type: "error",
+        text: "Add a title or write some content before saving.",
+      });
+      return;
+    }
+
     try {
-      setLoading(true); 
-      const formattedData = {
-        ...data,
-        tags: tagsValue.map((tag) => tag.value),
+      setLoading(true);
+      setStatusNotice(null);
+      const payload = {
+        title: title.trim() || "Untitled Note",
+        content,
+        tags: selectedTagIds,
       };
-      console.log("formattedData: ", formattedData);
-      
-      const response = await NotesService.saveNote(formattedData, accessToken);
-      setLoading(false);
-      setMessagePopup(true);
-      navigate(`/dashboard/notes/${encrypt(response.data._id)}`);
+      const response = await NotesService.saveNote(payload, accessToken);
+      setStatusNotice({ type: "success", text: "Note saved." });
+      navigate(`/dashboard/notes/${encrypt(response.data._id)}`, {
+        replace: true,
+      });
     } catch (error) {
       console.error("Error saving note:", error);
+      setStatusNotice({ type: "error", text: "Failed to save note." });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUpdate = async () => {
+    try {
+      setLoading(true);
+      setStatusNotice(null);
+      const decryptedId = decrypt(id);
+      const payload = {
+        ...prevData,
+        title: title.trim() || "Untitled Note",
+        content,
+        tags: selectedTagIds,
+      };
+      await NotesService.updateNote(decryptedId, payload, accessToken);
+      setPrevData((prev) => ({
+        ...prev,
+        title: payload.title,
+        content: payload.content,
+        tags: allTags.filter((t) => selectedTagIds.includes(t._id)),
+      }));
+      setStatusNotice({ type: "success", text: "Changes saved." });
+    } catch (error) {
+      console.error("Error updating note:", error);
+      setStatusNotice({ type: "error", text: "Failed to update note." });
+    } finally {
       setLoading(false);
     }
   };
 
   const handleDelete = async () => {
     try {
-      setLoading(true); 
+      setLoading(true);
       const decryptedId = decrypt(id);
       await NotesService.deleteNote(decryptedId, accessToken);
-      setLoading(false);
-      navigate(-1);
+      navigate("/dashboard/notes");
     } catch (error) {
       console.error("Error deleting note:", error);
+      setStatusNotice({ type: "error", text: "Failed to delete note." });
       setLoading(false);
     }
-  };
-
-  const updateNote = async () => {
-    try {
-      setLoading(true); 
-      const formattedData = {
-        ...prevData,
-        tags: tagsValue.map((tag) => tag.value),
-      };
-      const decryptedId = decrypt(id);
-      await NotesService.updateNote(decryptedId, formattedData, accessToken);
-      setLoading(false);
-      setMessagePopup(true);
-    } catch (error) {
-      console.error("Error updating note:", error);
-      setLoading(false);
-    }
-  };
-
-  const customStyles = {
-    control: (provided, state) => ({
-      ...provided,
-      backgroundColor: theme === "dark" ? "#282828" : "#ffffff",
-      borderColor: state.isFocused ? "#39a2ff" : "#e2e8f0",
-      color: theme === "dark" ? "#fff" : "#000",
-      borderRadius: "18px",
-      padding: "3px",
-      boxShadow: state.isFocused ? "0 0 0 2px #39a2ff" : "none",
-    }),
-    menu: (provided) => ({
-      ...provided,
-      backgroundColor: theme === "dark" ? "#282828" : "#ffffff",
-      borderRadius: "5px",
-    }),
-    option: (provided, state) => ({
-      ...provided,
-      backgroundColor: state.isFocused ? "#39a2ff" : "transparent",
-      color: state.isFocused ? "#fff" : theme === "dark" ? "#e2e8f0" : "#000",
-      borderRadius: "18px",
-    }),
-    singleValue: (provided) => ({
-      ...provided,
-      color: theme === "dark" ? "#fff" : "#000",
-    }),
-    multiValue: (provided) => ({
-      ...provided,
-      backgroundColor: theme === "dark" ? "#3c3c3c" : "#ececec",
-      borderRadius: "18px",
-    }),
-    multiValueLabel: (provided) => ({
-      ...provided,
-      color: theme === "dark" ? "#ececec" : "#000",
-    }),
-    multiValueRemove: (provided) => ({
-      ...provided,
-      color: theme === "dark" ? "#ececec" : "#000",
-      ":hover": {
-        backgroundColor: theme === "dark" ? "#ff4d4d" : "#e11d48",
-        color: "#fff",
-      },
-    }),
   };
 
   return (
-    <>
-    <Helmet>
-        <title>{`${prevData?.title || prevData?.content} | Notes | Actionote`}</title>
-        <meta name="description" content="write and save notes " />
-        <meta name="keywords" content="notes, actionote, information" />
-      </Helmet>
-    <div className="w-full min-h-screen px-5 flex flex-col justify-start items-center">
+    <div className="min-h-full w-full bg-[#fbfcfe] px-4 py-6 text-slate-900 dark:bg-[#0b1018] dark:text-slate-100 sm:px-6 lg:px-10">
       {loading && (
         <PopupHolder>
-          <ClockLoader color="#39a2ff" size={100} speedMultiplier={4}/>
+          <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-xl dark:border-white/10 dark:bg-[#151a24]">
+            <span className="h-5 w-5 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+            <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+              Syncing note...
+            </span>
+          </div>
         </PopupHolder>
       )}
+
       <form
-        onSubmit={handleSubmit(onSubmit)}
-        className="w-full flex flex-col items-center gap-3"
+        onSubmit={handleSaveNew}
+        className="mx-auto max-w-4xl space-y-5"
       >
-        {loading ? (
-           <PopupHolder>
-           <ClockLoader color="#39a2ff" size={100} speedMultiplier={4}/>
-         </PopupHolder>
-        ) : (
-          <>
-            <input
-              {...register("title")}
-              className="text-3xl font-bold text-[#39a2ff] bg-inherit outline-none w-full sm:w-[90vw] lg:w-[60vw] border-b-2 border-[#39a2ff]"
-              placeholder="Title of Note"
-            />
-
-            <div className="w-full h-full lg:px-40 flex justify-center items-center gap-3">
-              <TagBar tags={prevData?.tags || []} />
-              <Select
-                {...register("tags")}
-                isMulti
-                options={tagsOptions}
-                className="react-select-container z-50 w-full sm:w-[90vw] lg:w-[30vw]"
-                classNamePrefix="react-select"
-                styles={customStyles}
-                onChange={(value) => {
-                  setTagsValue(value);
-                }}
+        {/* Top Action Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => navigate("/dashboard/notes")}
+            className="inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-blue-600 hover:text-blue-600 dark:border-white/10 dark:bg-[#151a24] dark:text-slate-200 dark:hover:border-blue-500"
+          >
+            <svg className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="none">
+              <path
+                d="M15 10H5m5-5-5 5 5 5"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
               />
-            </div>
+            </svg>
+            <span>All notes</span>
+          </button>
 
-            <TinyRTE
-              {...register("content")}
-              className="w-full sm:w-[90vw] lg:w-[60vw] lg:h-[90vw] mt-4"
-              initialValue={prevData?.content}
-              handleEditorChange={(content) => setValue("content", content)}
-            />
+          <div className="flex items-center gap-2.5">
+            {statusNotice && (
+              <span
+                className={`rounded-full px-3 py-1 text-xs font-medium ${
+                  statusNotice.type === "error"
+                    ? "bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400"
+                    : "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"
+                }`}
+              >
+                {statusNotice.text}
+              </span>
+            )}
 
             {id === "new" ? (
               <button
                 type="submit"
-                className="text-xl px-8 py-2 rounded-full text-white border-2 border-[#39a2ff] bg-[#39a2ff]"
+                disabled={loading}
+                className="inline-flex items-center gap-2 rounded-full bg-[#101c32] px-5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-600 disabled:opacity-50 dark:bg-blue-600 dark:hover:bg-blue-500"
               >
-                Save
+                <span>Save note</span>
               </button>
             ) : (
-              <div className="w-full flex justify-center items-center gap-5">
-                <div
+              <>
+                <button
+                  type="button"
                   onClick={handleDelete}
-                  className="text-xl px-8 py-2 rounded-full text-red-500 border-2 border-red-500 hover:text-white hover:bg-red-500"
+                  disabled={loading}
+                  className="rounded-full border border-rose-200 bg-rose-50/70 px-4 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-600 hover:text-white disabled:opacity-50 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-400 dark:hover:bg-rose-500 dark:hover:text-white"
                 >
                   Delete
-                </div>
-                <div>
-                  <button
-                    type="button"
-                    onClick={updateNote}
-                    className="text-xl px-8 py-2 rounded-full text-white border-2 border-[#39a2ff] bg-[#39a2ff]"
-                  >
-                    Update
-                  </button>
-                </div>
-              </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleUpdate}
+                  disabled={loading}
+                  className="rounded-full bg-[#101c32] px-5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-600 disabled:opacity-50 dark:bg-blue-600 dark:hover:bg-blue-500"
+                >
+                  Update note
+                </button>
+              </>
             )}
-          </>
-        )}
+          </div>
+        </div>
+
+        {/* Main Document Sheet */}
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#151a24] sm:p-8">
+          {/* Note Title Input */}
+          <input
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Untitled note..."
+            className="w-full border-b border-slate-100 bg-transparent pb-3 text-2xl font-semibold tracking-tight text-slate-950 placeholder-slate-300 outline-none transition focus:border-blue-600 dark:border-white/10 dark:text-white dark:placeholder-slate-600 sm:text-3xl"
+          />
+
+          {/* Interactive Tag Picker */}
+          <div className="mt-4 flex flex-wrap items-center gap-2 border-b border-slate-100 pb-4 dark:border-white/10">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Tags:
+            </span>
+
+            {allTags.length > 0 ? (
+              allTags.map((tag) => {
+                const active = selectedTagIds.includes(tag._id);
+                return (
+                  <button
+                    key={tag._id}
+                    type="button"
+                    onClick={() => toggleTag(tag._id)}
+                    className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                      active
+                        ? "border-blue-600 bg-blue-600 text-white"
+                        : "border-slate-200 bg-[#f7f9fc] text-slate-600 hover:border-blue-400 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300"
+                    }`}
+                  >
+                    #{tag.name}
+                  </button>
+                );
+              })
+            ) : (
+              prevData?.tags?.length > 0 && <TagBar tags={prevData.tags} />
+            )}
+          </div>
+
+          {/* Editor Canvas */}
+          <div className="mt-5">
+            <TinyRTE
+              className="w-full"
+              initialValue={content}
+              handleEditorChange={(nextContent) => setContent(nextContent)}
+            />
+          </div>
+        </div>
       </form>
     </div>
-    </>
   );
 }
 

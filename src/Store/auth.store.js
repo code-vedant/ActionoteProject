@@ -1,15 +1,12 @@
 import { createSlice } from "@reduxjs/toolkit";
 
-// Load initial state from sessionStorage
-const accessToken = sessionStorage.getItem("accessToken");
-const refreshToken = sessionStorage.getItem("refreshToken");
-const storedUser = sessionStorage.getItem("user");
-
 const initialState = {
-  status: !!accessToken && !!refreshToken,
-  user: storedUser ? JSON.parse(storedUser) : null,
-  accessToken: accessToken || null,
-  refreshToken: refreshToken || null,
+  status: false,
+  user: null,
+  // Kept as null for compatibility with existing components/services that
+  // still pass state.auth.accessToken. Authentication is cookie-based.
+  accessToken: null,
+  initialized: false,
 };
 
 const authSlice = createSlice({
@@ -17,32 +14,32 @@ const authSlice = createSlice({
   initialState,
   reducers: {
     login: (state, action) => {
-      const { user, accessToken, refreshToken } = action.payload;
       state.status = true;
-      state.user = user;
-      state.accessToken = accessToken;
-      state.refreshToken = refreshToken;
-
-      sessionStorage.setItem("user", JSON.stringify(user));
-      sessionStorage.setItem("accessToken", accessToken);
-      sessionStorage.setItem("refreshToken", refreshToken);
+      state.user = action.payload.user || action.payload;
+      state.accessToken = null;
+      state.initialized = true;
     },
     logout: (state) => {
       state.status = false;
       state.user = null;
       state.accessToken = null;
-      state.refreshToken = null;
-
-      sessionStorage.removeItem("user");
-      sessionStorage.removeItem("accessToken");
-      sessionStorage.removeItem("refreshToken");
+      state.initialized = true;
     },
-    setAccessToken: (state, action) => {
-      state.accessToken = action.payload;
-      sessionStorage.setItem("accessToken", action.payload);
+    setInitialized: (state) => {
+      state.initialized = true;
+    },
+    updateUser: (state, action) => {
+      state.user = action.payload;
+      state.status = Boolean(action.payload);
+      state.initialized = true;
+    },
+    // Compatibility action: token values are deliberately not persisted.
+    setAccessToken: (state) => {
+      state.accessToken = null;
     },
   },
 });
 
-export const { login, logout, setAccessToken } = authSlice.actions;
+export const { login, logout, setInitialized, updateUser, setAccessToken } =
+  authSlice.actions;
 export default authSlice.reducer;

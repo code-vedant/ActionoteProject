@@ -1,11 +1,11 @@
-import axios from "axios";
+import api from "./api.js";
 
 const URL = `${import.meta.env.VITE_BASE_URL}/todo`;
 
 const TodoService = {
   getTodosByDate: async (date, accessToken) => {
     try {
-      const response = await axios.get(`${URL}/by-date`, {
+      const response = await api.get(`${URL}/by-date`, {
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },
@@ -21,7 +21,7 @@ const TodoService = {
     console.log(accessToken);
     
     try {
-      const response = await axios.post(`${URL}/add`, data, {
+      const response = await api.post(`${URL}/add`, data, {
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },
@@ -34,7 +34,7 @@ const TodoService = {
   },
   updateTodoStatus: async (id, data, accessToken) => {
     try {
-      const response = await axios.patch(`${URL}/status/${id}`, data, {
+      const response = await api.patch(`${URL}/status/${id}`, data, {
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },
@@ -47,7 +47,7 @@ const TodoService = {
   },
   editTodo: async (id, data, accessToken) => {
     try {
-      const response = await axios.put(`${URL}/edit/${id}`, data, {
+      const response = await api.put(`${URL}/edit/${id}`, data, {
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },
@@ -60,7 +60,7 @@ const TodoService = {
   },
   deleteTodo: async (id, accessToken) => {
     try {
-      const response = await axios.delete(`${URL}/delete/${id}`, {
+      const response = await api.delete(`${URL}/delete/${id}`, {
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },
@@ -73,7 +73,7 @@ const TodoService = {
   },
   getTodoById: async (id, accessToken) => {
     try {
-      const response = await axios.get(`${URL}/${id}`, {
+      const response = await api.get(`${URL}/${id}`, {
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },

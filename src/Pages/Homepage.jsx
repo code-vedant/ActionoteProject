@@ -1,421 +1,337 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import logoblue from "../assets/Icons/logoblue.webp";
-import todoblue from "../assets/Icons/todoblue.webp";
-import calendarblue from "../assets/Icons/calendarblue.webp";
-import trackerblue from "../assets/Icons/trackerblue.webp";
-import timerblue from "../assets/Icons/timerblue.webp";
-import noteblue from "../assets/Icons/noteblue.webp";
-import diaryblue from "../assets/Icons/diaryblue.webp";
-import drawingblue from "../assets/Icons/drawingblue.webp";
 import { useTheme } from "@/context/ThemeContext";
-import LoadingScreen from "@/Components/LoadingScreen";
-import circle1blue from "../assets/Icons/circle1blue.webp";
-import circle2blue from "../assets/Icons/circle2blue.webp";
-import circle3blue from "../assets/Icons/circle3blue.webp";
-import circle4blue from "../assets/Icons/circle4blue.webp";
-import productivityblue from "../assets/Icons/productivityblue.webp";
-import communityblue from "../assets/Icons/communityblue.webp";
-import workbalanceblue from "../assets/Icons/workbalanceblue.webp";
-import githubIcon from "../assets/Icons/githubIcon.webp";
-import linkedinIcon from "../assets/Icons/linkedinIcon.webp";
-import instagramIcon from "../assets/Icons/instagramIcon.webp";
-import xIcon from "../assets/Icons/xIcon.webp";
-import light from "../assets/Icons/light.svg";
-import moon from "../assets/Icons/moon.svg";
+import { BrandLogo } from "@/Components/BrandLogo";
+
+/* Palette (unchanged): blue-600 accent, #101c32 navy, #fbfcfe / #0b1018 backgrounds */
+
+const features = [
+  { icon: "✓", title: "Tasks that make sense", description: "Capture what needs to get done, set priorities, and keep daily tasks moving without the clutter." },
+  { icon: "▦", title: "A calendar with context", description: "Bring your deadlines and plans together so you can see what is coming and prepare for it." },
+  { icon: "◷", title: "Focus, one session at a time", description: "Use focused Pomodoro sessions and intentional breaks to make meaningful progress." },
+  { icon: "▤", title: "Notes for every thought", description: "Keep useful ideas, quick notes, and things worth remembering in one organized space." },
+  { icon: "✎", title: "A space to reflect", description: "Write daily diary entries, review your goals, and make time to notice your progress." },
+  { icon: "⌁", title: "Room to create", description: "Sketch ideas and think visually with a simple drawing space built into your workflow." },
+];
+
+const steps = [
+  ["Capture", "Get tasks, notes, and ideas out of your head and into one place."],
+  ["Choose", "Decide what matters today and give your priorities a clear order."],
+  ["Focus", "Work in intentional sessions and make space for proper breaks."],
+  ["Reflect", "Review your goals and recognize the progress you are making."],
+];
+
+const faqs = [
+  ["Is Actionote free to start?", "Yes. Create an account and start organizing your tasks, notes and calendar right away."],
+  ["Can I use it on my phone?", "Actionote is responsive, so your workspace works on phones, tablets and desktops."],
+  ["Does it have a focus timer?", "Yes. Built-in Pomodoro sessions help you work in focused blocks with proper breaks."],
+  ["Where do my notes and diary entries live?", "Everything sits in your personal workspace, next to your tasks and calendar."],
+];
+
+const marquee = ["Tasks", "Calendar", "Focus Timer", "Notes", "Diary", "Drawing Board"];
+
+function ArrowIcon({ className = "h-4 w-4" }) {
+  return (
+    <svg className={className} viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path d="M4 10h11M10 5l5 5-5 5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" aria-hidden="true">
+      <path d="m4 10 4 4 8-8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/* Pill button with a circular arrow, like the video's CTAs */
+function PillLink({ to, children, onClick, variant = "dark" }) {
+  const styles =
+    variant === "dark"
+      ? "bg-[#101c32] text-white dark:bg-blue-600"
+      : "bg-white text-[#101c32] dark:bg-white";
+  const circle = variant === "dark" ? "bg-white text-[#101c32]" : "bg-blue-600 text-white";
+  const inner = (
+    <>
+      <span className="pl-5 pr-3 text-sm font-semibold">{children}</span>
+      <span className={`flex h-9 w-9 items-center justify-center rounded-full transition group-hover:translate-x-0.5 ${circle}`}>
+        <ArrowIcon />
+      </span>
+    </>
+  );
+  const cls = `group inline-flex items-center rounded-full p-1 shadow-lg shadow-blue-900/10 transition hover:-translate-y-0.5 ${styles}`;
+  return to ? <Link to={to} className={cls}>{inner}</Link> : <button onClick={onClick} className={cls}>{inner}</button>;
+}
+
+function SectionTitle({ eyebrow, children, light }) {
+  return (
+    <div>
+      <p className={`flex items-center gap-2 text-sm ${light ? "text-slate-300" : "text-slate-600 dark:text-slate-300"}`}>
+        <span className="h-0.5 w-3 bg-blue-500" /> {eyebrow}
+      </p>
+      <h2 className={`mt-2 text-3xl font-semibold tracking-tight sm:text-4xl ${light ? "text-white" : "text-slate-950 dark:text-white"}`}>{children}</h2>
+    </div>
+  );
+}
+
+function ProductPreview() {
+  return (
+    <div className="relative z-10 w-full max-w-[460px] overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl shadow-slate-900/20 dark:border-white/10 dark:bg-[#151a24]">
+      <div className="flex items-center justify-between border-b border-slate-100 px-1 pb-3 dark:border-white/10">
+        <div className="flex gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-red-400" />
+          <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
+          <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+        </div>
+        <span className="text-[10px] font-medium text-slate-400">actionote / today</span>
+        <span className="h-5 w-5 rounded-full bg-blue-100 dark:bg-blue-500/20" />
+      </div>
+      <div className="grid grid-cols-[1.2fr_.8fr] gap-3 pt-3">
+        <div className="rounded-xl border border-slate-100 p-3 dark:border-white/10">
+          <p className="mb-1 text-xs font-semibold text-slate-800 dark:text-slate-100">Today's priorities</p>
+          {[["Review project milestones", true], ["Finish the assignment draft", false], ["Plan tomorrow's schedule", false]].map(([task, done]) => (
+            <div key={task} className="flex items-center gap-2 border-t border-slate-100 py-2.5 first:border-0 dark:border-white/10">
+              <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${done ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300 dark:border-slate-600"}`}>{done && <CheckIcon />}</span>
+              <span className={`text-[11px] ${done ? "text-slate-400 line-through" : "text-slate-700 dark:text-slate-200"}`}>{task}</span>
+            </div>
+          ))}
+        </div>
+        <div className="rounded-xl bg-[#f7f9fc] p-3 text-center dark:bg-white/[0.04]">
+          <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">Focus</p>
+          <div className="mx-auto my-3 flex h-20 w-20 items-center justify-center rounded-full border-[5px] border-blue-600 text-lg font-semibold text-slate-900 dark:text-white">24:08</div>
+          <p className="text-[10px] text-slate-500 dark:text-slate-400">Session 1 of 4</p>
+        </div>
+      </div>
+      <div className="mt-3 flex h-14 items-end gap-2 rounded-xl border border-slate-100 p-3 dark:border-white/10">
+        {[35, 58, 43, 78, 55, 92, 66].map((h, i) => (
+          <div key={i} className="flex-1 rounded-t-sm bg-blue-600" style={{ height: `${h}%`, opacity: i === 5 ? 1 : 0.5 }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* Rotating circular badge, like the "Hire me" badge in the video */
+function SpinBadge() {
+  return (
+    <div className="relative flex h-24 w-24 items-center justify-center rounded-full bg-[#101c32] shadow-xl">
+      <svg viewBox="0 0 100 100" className="am-spin absolute inset-0 h-full w-full" aria-hidden="true">
+        <defs><path id="am-circle" d="M50,50 m-37,0 a37,37 0 1,1 74,0 a37,37 0 1,1 -74,0" /></defs>
+        <text fill="#fff" fontSize="11" fontWeight="600" letterSpacing="3">
+          <textPath href="#am-circle">START FREE • START FREE • START FREE •</textPath>
+        </text>
+      </svg>
+      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-600 text-white">↗</span>
+    </div>
+  );
+}
+
 export default function Homepage() {
   const { theme, handleThemeSwitch } = useTheme();
-  const [isVisible, setIsVisible] = useState(false);
-  const featureRef = useRef();
-  const aboutRef = useRef();
-  const connectRef = useRef();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [openFaq, setOpenFaq] = useState(0);
 
-  const toggleVisibility = () => {
-    if (window.scrollY > 600) {
-      setIsVisible(true);
-    } else {
-      setIsVisible(false);
-    }
+  const scrollTo = (id) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setMenuOpen(false);
   };
 
-  const scrollToTop = () => {
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
-  };
-
-  useEffect(() => {
-    window.addEventListener("scroll", toggleVisibility);
-    return () => window.removeEventListener("scroll", toggleVisibility);
-  }, [isVisible]);
-
-  const handleScroll = (elem) => {
-    window.scrollTo({ top: elem.current.offsetTop, behavior: "smooth" });
-  };
-
-  const cards = [
-    {
-      icon: todoblue,
-      title: "To-Do Lists",
-      description:
-        "Create and organize tasks with daily and monthly lists. Prioritize your work and get things done efficiently.",
-    },
-    {
-      icon: calendarblue,
-      title: "Calendar Management",
-      description:
-        "Plan your day, week, or month with our easy-to-use calendar. Assign tasks and keep track of deadlines.",
-    },
-    {
-      icon: timerblue,
-      title: "Pomodoro Clock",
-      description:
-        "Focus on your tasks with the Pomodoro technique. Break your work into intervals and enhance your concentration.",
-    },
-    {
-      icon: trackerblue,
-      title: "Progress Tracking",
-      description:
-        "Monitor your task completion and see how you're progressing toward your goals.",
-    },
-    {
-      icon: noteblue,
-      title: "Notes",
-      description:
-        "Quickly jot down ideas, meeting highlights, or important points and keep them organized.",
-    },
-    {
-      icon: diaryblue,
-      title: "Diary",
-      description:
-        "Reflect on your day and track your personal growth with daily journaling.",
-    },
-    {
-      icon: drawingblue,
-      title: "Drawing",
-      description:
-        "Sketch out ideas, designs, or just doodle to boost your creativity.",
-    },
-  ];
+  const navItems = [["Features", "features"], ["How it works", "how-it-works"], ["FAQ", "faq"]];
 
   return (
-    <>
-      <LoadingScreen />
-      <div className="w-full scrollbar-hide h-fit min-h-screen flex flex-col justify-start pt-4 items-start overflow-hidden">
-        {/* Theme Toggle Button */}
-        <button
-          onClick={handleThemeSwitch}
-          className="absolute right-3 top-4 rounded-full bg-gray-200 dark:bg-gray-700 transition duration-300 ease-in-out transform hover:scale-110 shadow-md"
-          aria-label="Toggle theme"
-        >
-          {theme === "dark" ? (
-            <div className="w-10 h-10 flex justify-center items-center rounded-full">
-              <img src={light} alt="" className="rounded-full w-full h-full" />
-            </div>
-          ) : (
-            <div className="w-10 h-10 flex justify-center items-center rounded-full">
-              <img src={moon} alt="" className="rounded-full  w-full h-full" />
-            </div>
-          )}
-        </button>
+    <main className="min-h-screen w-full overflow-hidden bg-[#fbfcfe] text-slate-900 selection:bg-blue-200 selection:text-blue-950 dark:bg-[#0b1018] dark:text-slate-100">
+      <style>{`
+        @keyframes am-marquee { to { transform: translateX(-50%); } }
+        @keyframes am-spin { to { transform: rotate(360deg); } }
+        .am-marquee { animation: am-marquee 28s linear infinite; }
+        .am-spin { animation: am-spin 14s linear infinite; }
+        @media (prefers-reduced-motion: reduce) { .am-marquee, .am-spin { animation: none; } }
+      `}</style>
 
-        <div className="page1 scrollbar-hide w-full px-2 lg:px-20 h-screen flex flex-col items-start justify-start">
-          <nav className="w-full h-fit grid grid-cols-[30%_42%_28%]  lg:grid-cols-[10%_75%_15%]">
-            <Link to="/" className="flex items-center justify-start">
-              <div className="logo-img-container flex items-center justify-center w-5 h-5 lg:w-6 lg:h-6">
-                <img src={logoblue} alt="" />
-              </div>
-              <h3 className="font-bold text-xl lg:text-2xl">Actionote</h3>
-            </Link>
-
-            <ul className="hidden lg:flex justify-center items-center gap-2 lg:gap-16 ">
-              <li
-                onClick={() => handleScroll(featureRef)}
-                className="cursor-pointer"
-              >
-                Features
-              </li>
-              <li
-                onClick={() => handleScroll(aboutRef)}
-                className="cursor-pointer"
-              >
-                About
-              </li>
-              <li
-                onClick={() => handleScroll(connectRef)}
-                className="cursor-pointer"
-              >
-                Connect
-              </li>
-            </ul>
-            <div className="authBtns flex w-full h-fit items-center justify-end">
-              <Link to="/login">
-                <button className="loginBtn underline underline-offset-4 lg:no-underline font-bold mr-2">
-                  Login
-                </button>
-              </Link>
-              <Link to="/register">
-                <button className="signupBt lg:bg-sky-blue underline underline-offset-4 lg:no-underline font-bold px-3 py-2 rounded-md lg:text-[#1b1b1b]">
-                  Join Now
-                </button>
-              </Link>
-            </div>
-          </nav>
-          <div className="hero-container flex flex-col justify-center items-center w-full h-fit pt-44">
-            <h1 className="text-7xl lg:text-6xl font-bold">
-              Turn Your Goals into Actions with Actionote!
-            </h1>
-            <h2 className="text-2xl mt-5 lg:mt-0">
-              Manage your time, track tasks, and stay productive. All in one
-              place.
-            </h2>
+      {/* Floating pill navigation */}
+      <header className="relative z-30 mx-auto max-w-6xl px-4 pt-5 sm:px-6">
+        <nav className="flex items-center justify-between rounded-full bg-[#101c32] py-2 pl-3 pr-2 shadow-xl shadow-blue-950/10">
+          <Link to="/" className="flex items-center gap-2" aria-label="Actionote home">
+           <BrandLogo />
+            <span className="text-lg font-bold tracking-tight text-white">Actionote<span className="text-blue-400">.</span></span>
+          </Link>
+          <div className="hidden items-center gap-8 md:flex">
+            {navItems.map(([label, id]) => (
+              <button key={id} onClick={() => scrollTo(id)} className="text-xs font-medium text-slate-300 transition hover:text-blue-400">{label}</button>
+            ))}
           </div>
-          <div className="actionBtns w-full flex justify-center items-center h-52">
-            <Link to="/register">
-              <button className="actionBtn font-bold px-3 py-2 rounded-md bg-sky-blue text-[#2b2b2b]">
-                Get Started
-              </button>
-            </Link>
-            <button
-              onClick={() => handleScroll(featureRef)}
-              className="actionBtn font-bold px-3 py-2 rounded-md"
-            >
-              Learn more
-            </button>
+          <div className="hidden items-center gap-2 md:flex">
+            <button onClick={handleThemeSwitch} aria-label="Toggle theme" className="h-9 w-9 rounded-full text-slate-300 transition hover:bg-white/10">{theme === "dark" ? "☼" : "◐"}</button>
+            <Link to="/login" className="px-3 text-xs font-semibold text-slate-200 transition hover:text-blue-400">Log in</Link>
+            <Link to="/register" className="rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#101c32] transition hover:bg-blue-50">Get started</Link>
+          </div>
+          <div className="flex items-center gap-1 md:hidden">
+            <button onClick={handleThemeSwitch} aria-label="Toggle theme" className="h-9 w-9 rounded-full text-slate-200">{theme === "dark" ? "☼" : "◐"}</button>
+            <button onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation" className="rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#101c32]">{menuOpen ? "Close" : "Menu"}</button>
+          </div>
+        </nav>
+        {menuOpen && (
+          <div className="mt-2 flex flex-col gap-1 rounded-3xl border border-slate-200 bg-white p-3 shadow-xl dark:border-white/10 dark:bg-[#151c28] md:hidden">
+            {navItems.map(([label, id]) => <button key={id} onClick={() => scrollTo(id)} className="rounded-xl px-3 py-2 text-left text-sm text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-white/5">{label}</button>)}
+            <Link to="/login" className="rounded-xl px-3 py-2 text-sm text-slate-600 dark:text-slate-300">Log in</Link>
+            <Link to="/register" className="mt-1 rounded-full bg-blue-600 px-3 py-2.5 text-center text-sm font-semibold text-white">Get started</Link>
+          </div>
+        )}
+      </header>
+
+      {/* Hero */}
+      <section className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pb-24 pt-14 sm:px-6 lg:grid-cols-2 lg:pt-20">
+        <div className="text-center lg:text-left">
+          {/* Selection-box tag */}
+          <span className="relative mb-7 inline-block border border-slate-700 bg-white px-3 py-1 text-sm font-medium dark:border-slate-400 dark:bg-transparent">
+            {["-left-1 -top-1", "-right-1 -top-1", "-bottom-1 -left-1", "-bottom-1 -right-1"].map((p) => (
+              <i key={p} className={`absolute h-2 w-2 border border-slate-700 bg-blue-500 dark:border-slate-300 ${p}`} />
+            ))}
+            Hello there!
+          </span>
+          <h1 className="text-[2.6rem] font-semibold leading-[1.1] tracking-tight text-slate-950 dark:text-white sm:text-6xl">
+            Less juggling,
+            <br />
+            <span className="border-b-2 border-blue-600 pb-0.5 font-medium italic text-blue-600">more doing.</span>
+          </h1>
+          <p className="mx-auto mt-6 max-w-md text-base leading-7 text-slate-500 dark:text-slate-400 lg:mx-0">
+            Actionote brings your tasks, notes, calendar, goals, and focus time into one calm workspace, so you can spend less time organizing and more time making progress.
+          </p>
+          <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row lg:justify-start sm:justify-center">
+            <PillLink to="/register">Start organizing free</PillLink>
+            <button onClick={() => scrollTo("features")} className="rounded-full border border-slate-800 px-6 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-900 hover:text-white dark:border-slate-300 dark:text-slate-200 dark:hover:bg-white dark:hover:text-slate-900">Explore features</button>
           </div>
         </div>
 
-        {/* Features Section */}
-        <div
-          ref={featureRef}
-          className="page2 scrollbar-hide px-2 lg:px-20 w-full min-h-screen"
-        >
-          <h1 className="font-bold text-7xl mt-7">
-            Everything You Need to{" "}
-            <span className="text-sky-blue">Stay Productive</span>
-          </h1>
-          <div className="card-holder w-full h-full grid grid-cols-1 lg:grid-cols-4 gap-10 p-4 mt-16">
-            {cards.map((card) => (
-              <div
-                key={card.title}
-                className="card bg-[#ffffff] shadow-md dark:bg-[#282828] rounded-xl h-fit lg:h-[60vh] p-4 lg:mb-10 text-black dark:text-white"
-              >
-                <h3 className="font-bold text-3xl lg:text-2xl">{card.title}</h3>
-                <div className="card-img-container w-full h-[50%] mt-5 lg:mt-0 mb-5 flex justify-center items-center">
-                  <img src={card.icon} alt={card.title} className="w-[60%]" />
-                </div>
-                <p className="text-xl">{card.description}</p>
-              </div>
+        {/* Blob + preview + floating chips */}
+        <div className="relative mx-auto flex min-h-[380px] w-full max-w-[520px] items-center justify-center">
+          <div className="absolute inset-x-4 inset-y-6 rounded-[58%_42%_55%_45%/50%_55%_45%_50%] bg-blue-600" />
+          <ProductPreview />
+          <span className="absolute -top-2 right-0 z-20 sm:right-[-10px]"><SpinBadge /></span>
+          <span className="absolute bottom-6 right-0 z-20 rounded-full bg-[#101c32] px-4 py-2 text-xs font-semibold text-white shadow-lg">Focus mode</span>
+          <span className="absolute -left-1 bottom-0 z-20 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#101c32] shadow-lg dark:bg-slate-100">Small steps, big momentum</span>
+        </div>
+      </section>
+
+      {/* Diagonal marquee strip */}
+      <div className="relative -mt-6 h-28 overflow-hidden">
+        <div className="absolute inset-x-0 top-0 h-full bg-[#101c32] [clip-path:polygon(0_55%,100%_10%,100%_100%,0_100%)]" />
+        <div className="absolute inset-x-0 top-5 h-16 -skew-y-1 overflow-hidden bg-blue-600">
+          <div className="am-marquee flex h-full w-max items-center gap-10 whitespace-nowrap">
+            {[...marquee, ...marquee, ...marquee, ...marquee].map((item, i) => (
+              <span key={i} className="flex items-center gap-10 text-lg font-semibold text-white">{item}<span className="text-blue-200">✳</span></span>
             ))}
           </div>
         </div>
-        {/* About Section */}
-        <div
-          ref={aboutRef}
-          className="page3 scrollbar-hide px-4 lg:px-20 w-full min-h-screen lg:h-screen py-16 "
-        >
-          <h1 className="font-extrabold text-7xl text-center text-gray-800 dark:text-white mb-12">
-            How <span className="text-[#39a2ff] -ml-3">Actionote</span> Works
-          </h1>
-          <div className="how-it-works-container w-full h-full flex flex-col justify-start items-center gap-12">
-            {/* Step 1 */}
-            <div className="step flex items-center gap-6 w-full max-w-5xl">
-              <div className="icon w-20 h-20 flex-shrink-0">
-                <img
-                  src={circle1blue}
-                  alt="Step 1"
-                  className="w-full h-full object-contain"
-                />
-              </div>
-              <div className="text">
-                <h3 className="font-semibold text-2xl text-gray-800 dark:text-white">
-                  Join the Productivity Movement
-                </h3>
-                <p className="text-lg text-gray-600 dark:text-gray-300">
-                  Create an account in seconds and gain access to a suite of
-                  tools designed to streamline your tasks, goals, and habits.
-                </p>
-              </div>
-            </div>
-
-            {/* Step 2 */}
-            <div className="step flex items-center gap-6 w-full max-w-5xl flex-row-reverse">
-              <div className="icon w-20 h-20 flex-shrink-0">
-                <img
-                  src={circle2blue}
-                  alt="Step 2"
-                  className="w-full h-full object-contain"
-                />
-              </div>
-              <div className="text">
-                <h3 className="font-semibold text-2xl text-gray-800 dark:text-white">
-                  Plan, Prioritize, and Execute
-                </h3>
-                <p className="text-lg text-gray-600 dark:text-gray-300">
-                  Create personalized to-do lists, set monthly goals, and
-                  organize tasks with an intuitive calendar system.
-                </p>
-              </div>
-            </div>
-
-            {/* Step 3 */}
-            <div className="step flex items-center gap-6 w-full max-w-5xl">
-              <div className="icon w-20 h-20 flex-shrink-0">
-                <img
-                  src={circle3blue}
-                  alt="Step 3"
-                  className="w-full h-full object-contain"
-                />
-              </div>
-              <div className="text">
-                <h3 className="font-semibold text-2xl text-gray-800 dark:text-white">
-                  Stay in the Zone
-                </h3>
-                <p className="text-lg text-gray-600 dark:text-gray-300">
-                  Use the integrated Pomodoro timer to enhance focus. Divide
-                  your tasks into manageable intervals for maximum productivity.
-                </p>
-              </div>
-            </div>
-
-            {/* Step 4 */}
-            <div className="step flex items-center gap-6 w-full max-w-5xl flex-row-reverse">
-              <div className="icon w-20 h-20 flex-shrink-0">
-                <img
-                  src={circle4blue}
-                  alt="Step 4"
-                  className="w-full h-full object-contain"
-                />
-              </div>
-              <div className="text">
-                <h3 className="font-semibold text-2xl text-gray-800 dark:text-white">
-                  Track, Reflect, and Achieve
-                </h3>
-                <p className="text-lg text-gray-600 dark:text-gray-300">
-                  Monitor your progress with visual insights. Reflect on your
-                  achievements and keep pushing forward.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-        {/*Connect Section */}
-        <div
-          ref={connectRef}
-          className="page4 px-2 lg:px-20 w-full min-h-screen py-16"
-        >
-          <h1 className="font-extrabold text-6xl md:text-7xl text-center text-gray-800 dark:text-white">
-            Ready to Boost Your Productivity?
-          </h1>
-          <h2 className="font-bold text-3xl md:text-5xl text-center mt-7 lg:mt-16 text-gray-700 dark:text-gray-300">
-            Join thousands transforming their work-life balance with{" "}
-            <span className="text-[#39a2ff]">Actionote</span>.
-          </h2>
-          <div className="flex flex-col items-center justify-center mt-16 space-y-10">
-            <div className="flex flex-col md:flex-row items-center gap-8">
-              <div className="icon w-16 h-16">
-                <img src={communityblue} alt="Community Icon" />
-              </div>
-              <div>
-                <h3 className="text-2xl font-semibold text-gray-800 dark:text-white">
-                  Join a Thriving Community
-                </h3>
-                <p className="text-lg text-gray-600 dark:text-gray-300">
-                  Connect with like-minded individuals, share tips, and achieve
-                  your goals together.
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-col md:flex-row items-center gap-8">
-              <div className="icon w-16 h-16">
-                <img src={productivityblue} alt="Productivity Icon" />
-              </div>
-              <div>
-                <h3 className="text-2xl font-semibold text-gray-800 dark:text-white">
-                  Streamline Your Daily Workflow
-                </h3>
-                <p className="text-lg text-gray-600 dark:text-gray-300">
-                  Take control of your tasks with tools built for focus,
-                  organization, and success.
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-col md:flex-row items-center gap-8">
-              <div className="icon w-16 h-16">
-                <img src={workbalanceblue} alt="Balance Icon" />
-              </div>
-              <div>
-                <h3 className="text-2xl font-semibold text-gray-800 dark:text-white">
-                  Achieve Work-Life Balance
-                </h3>
-                <p className="text-lg text-gray-600 dark:text-gray-300">
-                  Find harmony between work and personal life with customizable
-                  features designed for you.
-                </p>
-              </div>
-            </div>
-            <Link
-              to="/register"
-              className="mt-10 px-8 py-4 bg-[#39a2ff] text-white text-xl font-bold rounded-lg hover:bg-blue-500"
-            >
-              Get Started Now
-            </Link>
-          </div>
-        </div>
-        <footer className="w-full bg-[#f2f3f4] dark:bg-[#282828] text-white py-8">
-          <div className="max-w-7xl mx-auto flex flex-col items-center justify-center space-y-6 md:flex-row md:space-y-0 md:justify-between px-6">
-            <div className="flex flex-col items-center md:items-start">
-              <h2 className="text-2xl font-bold text-[#39a2ff]">
-                Stay Connected
-              </h2>
-              <p className="mt-2 text-lg text-gray-400">
-                Follow on social media for updates and more!
-              </p>
-            </div>
-            <div className="flex space-x-8">
-              <a
-                href="https://github.com/code-vedant"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-[#39a2ff]"
-              >
-                <img src={githubIcon} alt="Facebook" className="w-8 h-8" />
-              </a>
-              <a
-                href="https://www.linkedin.com/in/vedant-uekey-052268291/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-[#39a2ff]"
-              >
-                <img src={linkedinIcon} alt="LinkedIn" className="w-8 h-8" />
-              </a>
-              <a
-                href="https://x.com/Vedant_Uekey_24"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-[#39a2ff]"
-              >
-                <img src={xIcon} alt="Twitter" className="w-8 h-8" />
-              </a>
-              <a
-                href="https://www.instagram.com/vedantuekey/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-[#39a2ff]"
-              >
-                <img src={instagramIcon} alt="Instagram" className="w-8 h-8" />
-              </a>
-            </div>
-          </div>
-          <div className="text-center text-gray-400 mt-6">
-            <p>
-              &copy; {new Date().getFullYear()} Actionote Made with ❤️ by Vedant
-              Uekey
-            </p>
-          </div>
-        </footer>
       </div>
-    </>
+
+      {/* Features */}
+      <section id="features" className="mx-auto max-w-6xl scroll-mt-16 px-4 py-24 sm:px-6">
+        <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+          <SectionTitle eyebrow="Features">
+            Everything you need <span className="font-medium italic text-blue-600">to move forward</span>
+          </SectionTitle>
+          <PillLink to="/register">Create account</PillLink>
+        </div>
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {features.map((f) => (
+            <article key={f.title} className="rounded-2xl bg-slate-100/80 p-6 dark:bg-white/[0.04]">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-xl font-semibold text-blue-600 shadow-sm dark:bg-blue-500/10 dark:text-blue-300">{f.icon}</span>
+              <h3 className="mt-5 text-lg font-semibold tracking-tight text-slate-900 dark:text-white">{f.title}</h3>
+              <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">{f.description}</p>
+              <Link to="/register" className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 transition hover:text-blue-600 dark:text-slate-200">Learn more <ArrowIcon className="h-3.5 w-3.5 text-blue-600" /></Link>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* How it works: full-bleed navy */}
+      <section id="how-it-works" className="scroll-mt-16 bg-[#101c32]">
+        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-24 sm:px-6 lg:grid-cols-2">
+          <div className="relative mx-auto flex h-72 w-72 items-center justify-center rounded-full bg-blue-600 sm:h-80 sm:w-80">
+            <div className="text-center text-white">
+              <p className="text-6xl font-semibold tracking-tight">4</p>
+              <p className="mt-1 text-sm text-blue-100">simple steps<br />to a steadier day</p>
+            </div>
+            {["Capture", "Choose", "Focus", "Reflect"].map((label, i) => (
+              <span key={label} className={`absolute rounded-full px-3 py-1.5 text-xs font-semibold shadow-lg ${i % 2 ? "bg-white text-[#101c32]" : "bg-[#101c32] text-white ring-1 ring-white/20"} ${["left-0 top-8", "-right-4 top-24", "-left-4 bottom-20", "bottom-4 right-6"][i]}`}>{label}</span>
+            ))}
+          </div>
+          <div>
+            <SectionTitle eyebrow="How it works" light>
+              Turn good intentions into <span className="font-medium italic text-blue-400">a daily rhythm</span>
+            </SectionTitle>
+            <p className="mt-4 max-w-md text-sm leading-7 text-slate-300">Start with what matters, give it a place in your day, and make steady progress. Actionote keeps the pieces connected.</p>
+            <div className="mt-7 grid gap-3 sm:grid-cols-2">
+              {steps.map(([title, desc]) => (
+                <div key={title} className="rounded-2xl bg-white/[0.06] p-4">
+                  <h3 className="text-sm font-semibold text-white">{title}</h3>
+                  <p className="mt-1.5 text-xs leading-5 text-slate-300">{desc}</p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-8"><PillLink to="/register" variant="light">Build your workspace</PillLink></div>
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ accordion */}
+      <section id="faq" className="mx-auto max-w-3xl scroll-mt-16 px-4 py-24 sm:px-6">
+        <div className="text-center [&>div>p]:justify-center">
+          <SectionTitle eyebrow="FAQ">
+            Questions? <span className="font-medium italic text-blue-600">Look here</span>
+          </SectionTitle>
+        </div>
+        <div className="mt-10 space-y-3">
+          {faqs.map(([q, a], i) => {
+            const open = openFaq === i;
+            return (
+              <div key={q} className={`rounded-2xl transition-colors ${open ? "bg-blue-600 text-white" : "bg-slate-100/80 dark:bg-white/[0.04]"}`}>
+                <button onClick={() => setOpenFaq(open ? -1 : i)} aria-expanded={open} className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold">
+                  {q}
+                  <span className="text-lg leading-none">{open ? "−" : "+"}</span>
+                </button>
+                {open && <p className="px-5 pb-5 text-sm leading-6 text-blue-50">{a}</p>}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* CTA */}
+      <section className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
+        <div className="relative overflow-hidden rounded-[2rem] bg-[#101c32] px-6 py-14 text-center sm:px-12 sm:py-16">
+          <div className="absolute -left-16 -top-24 h-64 w-64 rounded-full bg-blue-500/30 blur-3xl" />
+          <div className="absolute -bottom-32 -right-10 h-72 w-72 rounded-full bg-blue-600/30 blur-3xl" />
+          <div className="relative mx-auto max-w-xl [&>div>p]:justify-center">
+            <SectionTitle eyebrow="Let's get started" light>
+              Your next productive day <span className="font-medium italic text-blue-400">starts here</span>
+            </SectionTitle>
+            <p className="mt-4 text-sm leading-7 text-slate-300">Create your Actionote workspace and bring a little more clarity to the way you plan, focus, and get things done.</p>
+            <div className="mt-7"><PillLink to="/register" variant="light">Get started with Actionote</PillLink></div>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="border-t border-slate-200/80 dark:border-white/[0.07]">
+        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between">
+          <Link to="/" className="flex items-center gap-2.5">
+            <img src={logo} alt="" className="h-7 w-7 object-contain" />
+            <span className="font-bold tracking-tight">Actionote<span className="text-blue-600">.</span></span>
+          </Link>
+          <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
+            <button onClick={() => scrollTo("features")} className="transition hover:text-blue-600">Features</button>
+            <button onClick={() => scrollTo("how-it-works")} className="transition hover:text-blue-600">How it works</button>
+            <button onClick={() => scrollTo("faq")} className="transition hover:text-blue-600">FAQ</button>
+            <Link to="/login" className="transition hover:text-blue-600">Log in</Link>
+            <Link to="/register" className="transition hover:text-blue-600">Create account</Link>
+          </div>
+          <p className="text-xs text-slate-400 dark:text-slate-500">© {new Date().getFullYear()} Actionote. Made for intentional work.</p>
+        </div>
+      </footer>
+    </main>
   );
 }

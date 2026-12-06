@@ -1,11 +1,11 @@
-import axios from "axios";
+import api from "./api.js";
 
 const BASE_URL = import.meta.env.VITE_BASE_URL + "/calendar";
 
 const CalendarService = {
   getEvents: async (accessToken) => {
     try {
-      const response = await axios.get(`${BASE_URL}/`, {
+      const response = await api.get(`${BASE_URL}/`, {
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },
@@ -23,7 +23,7 @@ const CalendarService = {
 
   saveEvent: async (eventData, accessToken) => {
     try {
-      const response = await axios.post(`${BASE_URL}/`, eventData, {
+      const response = await api.post(`${BASE_URL}/`, eventData, {
         headers: {
           Authorization: `Bearer ${accessToken}`,
           "Content-Type": "application/json",
@@ -42,7 +42,7 @@ const CalendarService = {
 
   editEvent: async (eventData, accessToken) => {
     try {
-      const response = await axios.put(
+      const response = await api.put(
         `${BASE_URL}/${eventData.id}`,
         eventData,
         {
@@ -65,7 +65,7 @@ const CalendarService = {
 
   deleteEvent: async (eventId, accessToken) => {
     try {
-      const response = await axios.delete(`${BASE_URL}/${eventId}`, {
+      const response = await api.delete(`${BASE_URL}/${eventId}`, {
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },

@@ -1,224 +1,214 @@
 import React, { useState } from "react";
-import { useForm } from "react-hook-form";
-import Select from "react-select";
 import TodoService from "@/Services/todo.service";
-import { useTheme } from "@/context/ThemeContext";
-import DatePicker from "react-datepicker";
 import { useSelector } from "react-redux";
 
-function AddTodoTab() {
-  const [selectedDate, setSelectedDate] = useState(new Date());
+function AddTodoTab({ onSuccess }) {
+  const todayStr = new Date().toISOString().split("T")[0];
   const accessToken = useSelector((state) => state.auth.accessToken);
+  const tags = useSelector((state) => state.tags.tags || []);
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-    setValue,
-    reset,
-  } = useForm({
-    defaultValues: {
-      content: "",
-      status: { value: false, label: "Pending" },
-      priority: { value: "medium", label: "Medium" },
-      dueDate: selectedDate,
-      tags: [],
-      description: "",
-    },
-  });
+  const [content, setContent] = useState("");
+  const [status, setStatus] = useState(false);
+  const [priority, setPriority] = useState("medium");
+  const [dueDate, setDueDate] = useState(todayStr);
+  const [selectedTags, setSelectedTags] = useState([]);
+  const [description, setDescription] = useState("");
+  const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const tags = useSelector((state) => state.tags.tags);
-  const tagsOptions = tags.map((tag) => ({
-    value: tag._id,
-    label: tag.name,
-  }));
-
-  const statusOptions = [
-    { value: false, label: "Pending" },
-    { value: true, label: "Completed" },
-  ];
-
-  const priorityOptions = [
-    { value: "low", label: "Low" },
-    { value: "medium", label: "Medium" },
-    { value: "high", label: "High" },
-  ];
-
-  const { theme } = useTheme();
-
-  const customStyles = {
-    control: (provided, state) => ({
-      ...provided,
-      backgroundColor: theme === "dark" ? "#282828" : "#ffffff",
-      borderColor: state.isFocused ? "#39a2ff" : "#e2e8f0",
-      color: theme === "dark" ? "#fff" : "#000",
-      borderRadius: "18px",
-      padding: "3px",
-      boxShadow: state.isFocused ? "0 0 0 2px #39a2ff" : "none",
-    }),
-    menu: (provided) => ({
-      ...provided,
-      backgroundColor: theme === "dark" ? "#282828" : "#ffffff",
-      borderRadius: "5px",
-    }),
-    option: (provided, state) => ({
-      ...provided,
-      backgroundColor: state.isFocused ? "#39a2ff" : "transparent",
-      color: state.isFocused ? "#fff" : theme === "dark" ? "#e2e8f0" : "#000",
-      borderRadius: "18px",
-    }),
-    singleValue: (provided) => ({
-      ...provided,
-      color: theme === "dark" ? "#fff" : "#000",
-    }),
-    multiValue: (provided) => ({
-      ...provided,
-      backgroundColor: theme === "dark" ? "#3c3c3c" : "#ececec",
-      borderRadius: "18px",
-    }),
-    multiValueLabel: (provided) => ({
-      ...provided,
-      color: theme === "dark" ? "#ececec" : "#000",
-    }),
-    multiValueRemove: (provided) => ({
-      ...provided,
-      color: theme === "dark" ? "#ececec" : "#000",
-      ":hover": {
-        backgroundColor: theme === "dark" ? "#ff4d4d" : "#e11d48",
-        color: "#fff",
-      },
-    }),
+  const toggleTag = (tagId) => {
+    setSelectedTags((prev) =>
+      prev.includes(tagId)
+        ? prev.filter((id) => id !== tagId)
+        : [...prev, tagId]
+    );
   };
 
-  const onSubmit = async (data) => {
-    const formattedData = {
-      ...data,
-      status: data.status.value,
-      priority: data.priority.value,
-      tags: data.tags.map((tag) => tag.value),
-      dueDate: selectedDate.toISOString().split("T")[0],
-    };
+  const resetForm = () => {
+    setContent("");
+    setStatus(false);
+    setPriority("medium");
+    setDueDate(todayStr);
+    setSelectedTags([]);
+    setDescription("");
+    setError("");
+  };
 
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!content.trim()) {
+      setError("Task title is required.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    setError("");
     try {
-      await TodoService.createTodo(formattedData, accessToken);
-      reset();
-    } catch (error) {
-      console.error("Failed to add the todo", error);
+      await TodoService.createTodo(
+        {
+          content: content.trim(),
+          status,
+          priority,
+          dueDate,
+          tags: selectedTags,
+          description: description.trim(),
+        },
+        accessToken
+      );
+      resetForm();
+      onSuccess?.();
+    } catch (err) {
+      setError("Failed to add task. Please try again.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="w-full h-full p-4">
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-2">
-        {/* Content */}
+    <form onSubmit={handleSubmit} className="space-y-3.5 text-sm">
+      {error && (
+        <p className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">
+          {error}
+        </p>
+      )}
+
+      {/* Title */}
+      <div>
+        <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+          Task Title <span className="text-blue-600">*</span>
+        </label>
+        <input
+          type="text"
+          value={content}
+          onChange={(e) => setContent(e.target.value)}
+          placeholder="What needs to get done?"
+          className="w-full rounded-xl border border-slate-200 bg-[#f7f9fc] px-3.5 py-2 text-sm text-slate-900 outline-none transition focus:border-blue-600 focus:bg-white dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:focus:border-blue-500"
+        />
+      </div>
+
+      {/* Priority & Status Pills */}
+      <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="block text-gray-600 dark:text-white">
-            Task Title:
+          <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Priority
+          </label>
+          <div className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-[#f7f9fc] p-1 dark:border-white/10 dark:bg-white/[0.04]">
+            {["low", "medium", "high"].map((level) => (
+              <button
+                key={level}
+                type="button"
+                onClick={() => setPriority(level)}
+                className={`rounded-lg py-1 text-[11px] font-semibold capitalize transition ${
+                  priority === level
+                    ? "bg-blue-600 text-white"
+                    : "text-slate-600 hover:text-slate-900 dark:text-slate-300"
+                }`}
+              >
+                {level}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Due Date
           </label>
           <input
-            type="text"
-            placeholder="Enter task"
-            className="w-full px-3 py-2 border border-gray-300 dark:bg-[#282828] rounded-2xl"
-            {...register("content", { required: "Task content is required" })}
+            type="date"
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+            className="w-full rounded-xl border border-slate-200 bg-[#f7f9fc] px-3 py-1.5 text-xs text-slate-900 outline-none transition focus:border-blue-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-white"
           />
-          {errors.content && (
-            <p className="text-red-500 text-sm">{errors.content.message}</p>
-          )}
         </div>
+      </div>
 
-        {/* Status (React-Select) */}
+      {/* Status */}
+      <div>
+        <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+          Status
+        </label>
+        <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200 bg-[#f7f9fc] p-1 dark:border-white/10 dark:bg-white/[0.04]">
+          {[
+            { label: "Pending", val: false },
+            { label: "Completed", val: true },
+          ].map((opt) => (
+            <button
+              key={opt.label}
+              type="button"
+              onClick={() => setStatus(opt.val)}
+              className={`rounded-lg py-1 text-xs font-semibold transition ${
+                status === opt.val
+                  ? "bg-[#101c32] text-white dark:bg-blue-600"
+                  : "text-slate-600 dark:text-slate-300"
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Tag Chips */}
+      {tags.length > 0 && (
         <div>
-          <label className="block text-gray-600 dark:text-white">
-            Status:
+          <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Tags
           </label>
-          <Select
-            options={statusOptions}
-            className="react-select-container"
-            classNamePrefix="react-select"
-            styles={customStyles}
-            onChange={(selected) => setValue("status", selected)}
-          />
-          {errors.status && (
-            <p className="text-red-500 text-sm">{errors.status.message}</p>
-          )}
+          <div className="flex flex-wrap gap-1.5">
+            {tags.map((tag) => {
+              const active = selectedTags.includes(tag._id);
+              return (
+                <button
+                  key={tag._id}
+                  type="button"
+                  onClick={() => toggleTag(tag._id)}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                    active
+                      ? "border-blue-600 bg-blue-600 text-white"
+                      : "border-slate-200 bg-[#f7f9fc] text-slate-600 hover:border-blue-400 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300"
+                  }`}
+                >
+                  #{tag.name}
+                </button>
+              );
+            })}
+          </div>
         </div>
+      )}
 
-        {/* Priority (React-Select) */}
-        <div>
-          <label className="block text-gray-600 dark:text-white">
-            Priority:
-          </label>
-          <Select
-            options={priorityOptions}
-            className="react-select-container"
-            classNamePrefix="react-select"
-            styles={customStyles}
-            onChange={(selected) => setValue("priority", selected)}
-          />
-          {errors.priority && (
-            <p className="text-red-500 text-sm">{errors.priority.message}</p>
-          )}
-        </div>
+      {/* Description */}
+      <div>
+        <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+          Notes
+        </label>
+        <textarea
+          rows={2}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="Optional context or subtasks..."
+          className="w-full rounded-xl border border-slate-200 bg-[#f7f9fc] px-3.5 py-2 text-xs text-slate-900 outline-none transition focus:border-blue-600 focus:bg-white dark:border-white/10 dark:bg-white/[0.04] dark:text-white"
+        />
+      </div>
 
-        {/* Due Date */}
-        <div className="w-full">
-          <label className="block text-gray-600 dark:text-white">
-            Due Date:
-          </label>
-          <DatePicker
-            selected={selectedDate}
-            onChange={(date) => setSelectedDate(date)}
-            dateFormat="dd-MM-yyyy"
-            className="w-full px-3 py-2 border border-gray-300 dark:bg-[#282828] rounded-2xl"
-          />
-        </div>
-
-        {/* Tags */}
-        <div>
-          <label className="block text-gray-600 dark:text-white">Tags:</label>
-          <Select
-            isMulti
-            options={tagsOptions}
-            className="react-select-container"
-            classNamePrefix="react-select"
-            styles={customStyles}
-            onChange={(selected) => setValue("tags", selected)}
-          />
-        </div>
-
-        {/* Description */}
-        <div>
-          <label className="block text-gray-600 dark:text-white">
-            Description:
-          </label>
-          <textarea
-            className="w-full px-3 py-2 border dark:bg-[#282828] border-gray-300 rounded-2xl"
-            placeholder="Add more details about the task"
-            {...register("description")}
-          ></textarea>
-        </div>
-
-        {/* Buttons */}
-        <div className="flex gap-4">
-          <button
-            type="button"
-            onClick={() => reset()}
-            className="w-full py-2 bg-none border-[1px] border-black dark:border-white dark:text-white dark:hover:border-red-400 rounded-full text-black dark:hover:bg-red-400 hover:bg-red-400 hover:border-red-400 hover:text-white"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            className={`w-full py-2 bg-[#39a2ff] text-white rounded-full hover:bg-blue-600 ${
-              isSubmitting ? "opacity-50 cursor-not-allowed" : ""
-            }`}
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? "Adding..." : "Add ToDo"}
-          </button>
-        </div>
-      </form>
-    </div>
+      {/* Actions */}
+      <div className="flex gap-2.5 pt-1">
+        <button
+          type="button"
+          onClick={resetForm}
+          className="w-1/3 rounded-full border border-slate-300 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-white/15 dark:text-slate-300 dark:hover:bg-white/10"
+        >
+          Reset
+        </button>
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="w-2/3 rounded-full bg-[#101c32] py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-600 disabled:opacity-50 dark:bg-blue-600 dark:hover:bg-blue-500"
+        >
+          {isSubmitting ? "Adding..." : "Add Task"}
+        </button>
+      </div>
+    </form>
   );
 }
 

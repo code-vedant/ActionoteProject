@@ -1,202 +1,214 @@
-import { useTheme } from "@/context/ThemeContext";
 import MonthlyGoalService from "@/Services/monthlyGoal.service";
 import React, { useState } from "react";
-import DatePicker from "react-datepicker";
-import { useForm } from "react-hook-form";
 import { useSelector } from "react-redux";
-import Select from "react-select";
 
-function AddMGTab() {
+function AddMGTab({ onSuccess }) {
+  const currentMonthStr = new Date().toISOString().slice(0, 7);
   const accessToken = useSelector((state) => state.auth.accessToken);
-  const tags = useSelector((state) => state.tags.tags);
-  const tagsOptions = tags.map((tag) => ({
-    value: tag._id,
-    label: tag.name,
-  }));
+  const tags = useSelector((state) => state.tags.tags || []);
 
-  const [selectedDate, setSelectedDate] = useState(
-    new Date().toISOString().slice(0, 7)
-  );
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [status, setStatus] = useState(false);
+  const [month, setMonth] = useState(currentMonthStr);
+  const [priority, setPriority] = useState("medium");
+  const [selectedTags, setSelectedTags] = useState([]);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const statusOptions = [
-    { value: false, label: "Pending" },
-    { value: true, label: "Completed" },
-  ];
-
-  const priorityOptions = [
-    { value: "low", label: "Low" },
-    { value: "medium", label: "Medium" },
-    { value: "high", label: "High" },
-  ];
-
-  const { theme } = useTheme();
-
-  const customStyles = {
-    control: (provided, state) => ({
-      ...provided,
-      backgroundColor: theme === "dark" ? "#282828" : "#ffffff",
-      borderColor: state.isFocused ? "#39a2ff" : "#e2e8f0",
-      color: theme === "dark" ? "#fff" : "#000",
-      borderRadius: "18px",
-      padding: "3px",
-      boxShadow: state.isFocused ? "0 0 0 2px #39a2ff" : "none",
-    }),
-    menu: (provided) => ({
-      ...provided,
-      backgroundColor: theme === "dark" ? "#282828" : "#ffffff",
-      borderRadius: "5px",
-    }),
-    option: (provided, state) => ({
-      ...provided,
-      backgroundColor: state.isFocused ? "#39a2ff" : "transparent",
-      color: state.isFocused ? "#fff" : theme === "dark" ? "#e2e8f0" : "#000",
-      borderRadius: "18px",
-    }),
-    singleValue: (provided) => ({
-      ...provided,
-      color: theme === "dark" ? "#fff" : "#000",
-    }),
-    multiValue: (provided) => ({
-      ...provided,
-      backgroundColor: theme === "dark" ? "#3c3c3c" : "#ececec",
-      borderRadius: "18px",
-    }),
-    multiValueLabel: (provided) => ({
-      ...provided,
-      color: theme === "dark" ? "#ececec" : "#000",
-    }),
-    multiValueRemove: (provided) => ({
-      ...provided,
-      color: theme === "dark" ? "#ececec" : "#000",
-      ":hover": {
-        backgroundColor: theme === "dark" ? "#ff4d4d" : "#e11d48",
-        color: "#fff",
-      },
-    }),
+  const toggleTag = (tagId) => {
+    setSelectedTags((prev) =>
+      prev.includes(tagId)
+        ? prev.filter((id) => id !== tagId)
+        : [...prev, tagId]
+    );
   };
 
-  const { register, handleSubmit, reset, setValue } = useForm({
-    defaultValues: {
-      title: "",
-      description: "",
-      status: false,
-      month: new Date().toISOString().slice(0, 7),
-      priority: "medium",
-      tags: [],
-    },
-  });
+  const resetForm = () => {
+    setTitle("");
+    setDescription("");
+    setStatus(false);
+    setMonth(currentMonthStr);
+    setPriority("medium");
+    setSelectedTags([]);
+    setError("");
+  };
 
-  const onSubmit = async (data) => {
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!title.trim()) {
+      setError("Goal title is required.");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
     try {
-      const formattedData = {
-        ...data,
-        tags: data.tags.map((tag) => tag.value),
-      };
-      console.log("Submitting data:", formattedData);
-      await MonthlyGoalService.addGoal(formattedData, accessToken);
-      reset();
+      await MonthlyGoalService.addGoal(
+        {
+          title: title.trim(),
+          description: description.trim(),
+          status,
+          month,
+          priority,
+          tags: selectedTags,
+        },
+        accessToken
+      );
+      resetForm();
+      onSuccess?.();
     } catch (err) {
-      console.error("Failed to add the goal. Please try again.", err);
+      setError("Failed to add goal. Please try again.");
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="w-full h-full p-4 rounded-lg">
-      <form
-        onSubmit={handleSubmit(onSubmit)}
-        className="space-y-4 flex flex-col"
-      >
-        <div className="flex flex-col">
-          <label htmlFor="title" className="text-gray-600 dark:text-white">
-            Add Title:
+    <form onSubmit={handleSubmit} className="space-y-3.5 text-sm">
+      {error && (
+        <p className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">
+          {error}
+        </p>
+      )}
+
+      {/* Goal Title */}
+      <div>
+        <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+          Goal Title <span className="text-blue-600">*</span>
+        </label>
+        <input
+          type="text"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="e.g., Ship v2 workspace redesign"
+          className="w-full rounded-xl border border-slate-200 bg-[#f7f9fc] px-3.5 py-2 text-sm text-slate-900 outline-none transition focus:border-blue-600 focus:bg-white dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:focus:border-blue-500"
+        />
+      </div>
+
+      {/* Priority & Month */}
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Priority
+          </label>
+          <div className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-[#f7f9fc] p-1 dark:border-white/10 dark:bg-white/[0.04]">
+            {["low", "medium", "high"].map((level) => (
+              <button
+                key={level}
+                type="button"
+                onClick={() => setPriority(level)}
+                className={`rounded-lg py-1 text-[11px] font-semibold capitalize transition ${
+                  priority === level
+                    ? "bg-blue-600 text-white"
+                    : "text-slate-600 hover:text-slate-900 dark:text-slate-300"
+                }`}
+              >
+                {level}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Target Month
           </label>
           <input
-            type="text"
-            id="title"
-            name="title"
-            placeholder="Enter title"
-            className="w-full px-3 py-2 border border-gray-300 dark:bg-[#363636] rounded-2xl mt-2"
-            {...register("title", { required: true })}
+            type="month"
+            value={month}
+            onChange={(e) => setMonth(e.target.value)}
+            className="w-full rounded-xl border border-slate-200 bg-[#f7f9fc] px-3 py-1.5 text-xs text-slate-900 outline-none transition focus:border-blue-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-white"
           />
         </div>
+      </div>
 
-        <div className="flex flex-col md:flex-row gap-4">
-          <div className="flex-1">
-            <label className="text-gray-600 dark:text-white">Status</label>
-            <Select
-              name="status"
-              options={statusOptions}
-              defaultValue={statusOptions[0]}
-              styles={customStyles}
-              onChange={(selected) => setValue("status", selected.value)}
-            />
-          </div>
-          <div className="flex-1">
-            <label className="text-gray-600 dark:text-white">Priority</label>
-            <Select
-              name="priority"
-              options={priorityOptions}
-              defaultValue={priorityOptions[0]}
-              styles={customStyles}
-              onChange={(selected) => setValue("priority", selected.value)}
-            />
-          </div>
+      {/* Status */}
+      <div>
+        <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+          Status
+        </label>
+        <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200 bg-[#f7f9fc] p-1 dark:border-white/10 dark:bg-white/[0.04]">
+          {[
+            { label: "In Progress", val: false },
+            { label: "Achieved", val: true },
+          ].map((opt) => (
+            <button
+              key={opt.label}
+              type="button"
+              onClick={() => setStatus(opt.val)}
+              className={`rounded-lg py-1 text-xs font-semibold transition ${
+                status === opt.val
+                  ? "bg-[#101c32] text-white dark:bg-blue-600"
+                  : "text-slate-600 dark:text-slate-300"
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
         </div>
+      </div>
 
-        <div className="flex flex-col">
-          <label className="text-gray-600 dark:text-white">Month</label>
-          <DatePicker
-            selected={selectedDate}
-            onChange={(date) => setSelectedDate(date)}
-            dateFormat="MMMM"
-            showMonthYearPicker
-            className="w-full px-3 py-2 border dark:bg-[#363636]  border-gray-300 rounded-2xl"
-          />
-        </div>
-
-        <div className="flex flex-col">
-          <label className="text-gray-600 dark:text-white">Tags:</label>
-          <Select
-            name="tags"
-            isMulti
-            options={tagsOptions}
-            styles={customStyles}
-            onChange={(selected) => setValue("tags", selected)}
-          />
-        </div>
-
-        <div className="flex flex-col">
-          <label
-            htmlFor="description"
-            className="text-gray-600 dark:text-white"
-          >
-            Description:
+      {/* Tag Chips */}
+      {tags.length > 0 && (
+        <div>
+          <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Tags
           </label>
-          <textarea
-            name="description"
-            id="description"
-            placeholder="Enter description"
-            className="w-full px-3 py-2 border min-h-28 dark:bg-[#363636] border-gray-300 rounded-2xl"
-            {...register("description")}
-          ></textarea>
+          <div className="flex flex-wrap gap-1.5">
+            {tags.map((tag) => {
+              const active = selectedTags.includes(tag._id);
+              return (
+                <button
+                  key={tag._id}
+                  type="button"
+                  onClick={() => toggleTag(tag._id)}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                    active
+                      ? "border-blue-600 bg-blue-600 text-white"
+                      : "border-slate-200 bg-[#f7f9fc] text-slate-600 hover:border-blue-400 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300"
+                  }`}
+                >
+                  #{tag.name}
+                </button>
+              );
+            })}
+          </div>
         </div>
+      )}
 
-        <div className="flex gap-4">
-          <button
-            type="button"
-            className="w-full py-2 bg-none border-[1px] border-black dark:border-white dark:text-white dark:hover:border-red-400 rounded-full text-black dark:hover:bg-red-400 hover:bg-red-400 hover:border-red-400 hover:text-white"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            className="w-full py-2 bg-[#39a2ff] text-white rounded-full hover:bg-blue-600"
-          >
-            Add Goal
-          </button>
-        </div>
-      </form>
-    </div>
+      {/* Description */}
+      <div>
+        <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+          Milestones & Notes
+        </label>
+        <textarea
+          rows={2}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="Break down what success looks like..."
+          className="w-full rounded-xl border border-slate-200 bg-[#f7f9fc] px-3.5 py-2 text-xs text-slate-900 outline-none transition focus:border-blue-600 focus:bg-white dark:border-white/10 dark:bg-white/[0.04] dark:text-white"
+        />
+      </div>
+
+      {/* Actions */}
+      <div className="flex gap-2.5 pt-1">
+        <button
+          type="button"
+          onClick={resetForm}
+          className="w-1/3 rounded-full border border-slate-300 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-white/15 dark:text-slate-300 dark:hover:bg-white/10"
+        >
+          Reset
+        </button>
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-2/3 rounded-full bg-[#101c32] py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-600 disabled:opacity-50 dark:bg-blue-600 dark:hover:bg-blue-500"
+        >
+          {loading ? "Adding..." : "Add Goal"}
+        </button>
+      </div>
+    </form>
   );
 }
 

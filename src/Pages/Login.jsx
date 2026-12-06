@@ -1,140 +1,118 @@
 import React, { useState } from "react";
-import { useForm } from "react-hook-form";
-import { useGoogleLogin } from "@react-oauth/google";
 import { Link, useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
-import AuthService from "@/Services/auth.service";
-import { login as AuthLogin } from "@/Store/auth.store";
+import { useForm } from "react-hook-form";
 import { Helmet } from "react-helmet";
+import { login as authLogin } from "@/Store/auth.store";
+import AuthService from "@/Services/auth.service";
 import GoogleAuth from "@/Components/Auth/GoogleLoginButton";
+import AuthShell from "@/Components/Auth/AuthShell";
 
-function Login() {
-  const { register, handleSubmit } = useForm();
+export default function Login() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm({ mode: "onTouched" });
 
-  const login = async (data) => {
+  const onSubmit = async ({ email, password }) => {
     setLoading(true);
     setError("");
-
     try {
-      const res = await AuthService.login(data);
-
-      if (res && res.data) {
-        const { user, accessToken, refreshToken } = res.data;
-
-        if (user && accessToken && refreshToken) {
-          dispatch(
-            AuthLogin({
-              user,
-              accessToken,
-              refreshToken,
-            })
-          );
-          localStorage.setItem("user", JSON.stringify(user));
-          localStorage.setItem("accessToken", accessToken);
-          localStorage.setItem("refreshToken", refreshToken);
-          navigate("/dashboard");
-        } else {
-          console.error("Missing fields in response:", res.data);
-          setError("Login failed. Missing data in response.");
-        }
-      }
-    } catch (error) {
-      console.error("Login failed with error:", error);
-      setError("Login failed. Please check your credentials and try again.");
+      const response = await AuthService.login({ email: email.trim(), password });
+      const user = response?.data?.user;
+      if (!user) throw new Error("We couldn't retrieve your account details. Please try again.");
+      dispatch(authLogin({ user }));
+      navigate("/dashboard", { replace: true });
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.message ||
+        requestError.message ||
+        "Unable to sign in. Please try again."
+      );
     } finally {
       setLoading(false);
     }
   };
 
+  const fieldClass = "mt-2 h-12 w-full rounded-xl border border-slate-200 bg-[#f7f9fc] px-4 text-sm text-[#101c32] outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 dark:border-white/10 dark:bg-[#0f1520] dark:text-white dark:placeholder:text-slate-500";
+
   return (
     <>
       <Helmet>
-        <title>Actionote - Login</title>
-        <meta name="description" content="Login to your Actionote account" />
-        <meta property="og:title" content="Actionote - Login" />
-        <meta
-          property="og:description"
-          content="Login to your Actionote account"
-        />
-        <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://actionote.com/login" />
-        <meta
-          property="og:image"
-          content="https://actionote.com/assets/actionote-logo.webp"
-        />
-        <meta property="og:site_name" content="Actionote" />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="Actionote - Login" />
+        <title>Sign in | Actionote</title>
+        <meta name="description" content="Sign in to your Actionote workspace." />
       </Helmet>
-      <main className="w-full h-screen flex flex-col overflow-y-hidden justify-center items-center dark:bg-[#1d1d1d] dark:text-white">
-      <h3 className="text-[18vh] rotate-90 lg:rotate-0 lg:text-[18em] leading-none absolute z-10 -right-8 lg:right-0 lg:w-screen lg:bottom-12  font-extralight text-center text-[#39a2ff30]">
-          ACTOINOTE
-        </h3>
-        <h3 className="text-8xl z-20 font-normal text-left mt-2 text-[#39a2ff] drop-shadow-xl p-3">
-          Welcome Back
-        </h3>
-
-        <p className=" text-center z-20  font-greatvibes text-xl ">
-        We're happy to see you again. Please log in to continue.
-        </p>
-        <div className="form-left z-20 w-full h-screen flex justify-center items-start mt-12">
-          <div className="w-11/12 lg:w-1/3 h-fit border bg-white shadow-gray-100 dark:shadow-gray-600 shadow-md dark:bg-[#1d1d1d] px-4 pt-10 pb-12 lg:px-16">
-            <p className="text-2xl text-center font-bold dark:text-[#f2f3f4] font-greatvibes tracking-widest mb-10">
-              Sign In
-            </p>
-
-            <form
-              onSubmit={handleSubmit(login)}
-              className="w-full h-fit flex flex-col"
-            >
-              <label htmlFor="email" className="mb-[1px]">
-                Email:
-              </label>
-              <input
-                {...register("email")}
-                id="email"
-                type="email"
-                placeholder="Enter your email"
-                className="bg-[#ececec] text-black dark:text-white dark:bg-[#2b2b2b] outline-none px-4 h-8 rounded-2xl mb-4"
-              />
-              <label htmlFor="password" className="mb-[1px]">
-                Password:
-              </label>
-              <input
-                {...register("password")}
-                id="password"
-                type="password"
-                placeholder="Enter password"
-                className="bg-[#ececec] text-black dark:text-white dark:bg-[#2b2b2b] outline-none px-4 h-8 rounded-2xl mb-4"
-              />
-              {error && <p className="text-red-500 text-center">{error}</p>}
-              <button
-                type="submit"
-                className="bg-[#39a2ff] text-[#2b2b2b] font-bold py-2 px-4 mt-4 rounded-full"
-                disabled={loading}
-              >
-                {loading ? "Logging in..." : "Log In"}
-              </button>
-            </form>
-            <p className="text-center text-sm mt-2">
-              Don't have an account?{" "}
-              <Link className="text-[#39a2ff] font-bold" to="/register">
-                Sign Up
-              </Link>
-            </p>
-            <div className="w-full">
-              <p className="text-center py-2">-or-</p>
-            <GoogleAuth/>
-            </div>
+      <AuthShell mode="login">
+        <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
+          <div>
+            <label htmlFor="email" className="text-xs font-semibold text-[#101c32] dark:text-slate-200">Email address</label>
+            <input
+              id="email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              className={fieldClass}
+              aria-invalid={Boolean(errors.email)}
+              {...register("email", {
+                required: "Email address is required.",
+                pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: "Enter a valid email address." },
+              })}
+            />
+            {errors.email && <p className="mt-1.5 text-xs text-red-500">{errors.email.message}</p>}
           </div>
+
+          <div>
+            <div className="flex items-center justify-between">
+              <label htmlFor="password" className="text-xs font-semibold text-[#101c32] dark:text-slate-200">Password</label>
+            </div>
+            <div className="relative">
+              <input
+                id="password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                placeholder="Enter your password"
+                className={`${fieldClass} pr-16`}
+                aria-invalid={Boolean(errors.password)}
+                {...register("password", { required: "Password is required." })}
+              />
+              <button type="button" onClick={() => setShowPassword((v) => !v)} className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-blue-600 hover:text-blue-700">
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </div>
+            {errors.password && <p className="mt-1.5 text-xs text-red-500">{errors.password.message}</p>}
+          </div>
+
+          {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs leading-5 text-red-600 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">{error}</div>}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="group flex h-12 w-full items-center justify-between rounded-full bg-[#101c32] p-1.5 pl-5 text-sm font-semibold text-white shadow-lg shadow-blue-950/10 transition hover:-translate-y-0.5 hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500"
+          >
+            <span>{loading ? "Signing you in..." : "Sign in to your workspace"}</span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#101c32] transition group-hover:translate-x-0.5">↗</span>
+          </button>
+        </form>
+
+        <div className="my-6 flex items-center gap-3">
+          <span className="h-px flex-1 bg-slate-200 dark:bg-white/10" />
+          <span className="text-[10px] font-medium uppercase tracking-[.16em] text-slate-400">or continue with</span>
+          <span className="h-px flex-1 bg-slate-200 dark:bg-white/10" />
         </div>
-      </main>
+        <div className="flex justify-center [&>div]:w-full [&_div[role=button]]:!w-full [&_div[role=button]]:!justify-center">
+          <GoogleAuth />
+        </div>
+        <p className="mt-7 text-center text-xs text-slate-500 dark:text-slate-400">
+          New to Actionote?{" "}
+          <Link to="/register" className="font-semibold text-blue-600 transition hover:text-blue-700">Create an account</Link>
+        </p>
+      </AuthShell>
     </>
   );
 }
-
-export default Login;

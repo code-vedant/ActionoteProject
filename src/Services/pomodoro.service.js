@@ -1,20 +1,18 @@
-import axios from 'axios';
+import api from "./api.js";
 
-const URL = import.meta.env.VITE_BASE_URL +  "/pomodoro";
+const URL = `${import.meta.env.VITE_BASE_URL}/pomodoro`;
 
 const PomodoService = {
-  async createPomodoSession(data,accessToken) {
+  async createPomodoSession(data) {
     try {
-      const response = await axios.post(`${URL}/`,data, {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-      console.log("response: ", response.data);
-      
+      const response = await api.post(`${URL}/`, data);
       return response.data;
     } catch (error) {
-      handleApiError(error);
+      throw new Error(
+        error.response?.data?.message || error.message || "Unable to save Pomodoro session"
+      );
     }
   },
-}
+};
 
-export {PomodoService}
+export { PomodoService };

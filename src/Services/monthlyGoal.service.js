@@ -1,4 +1,4 @@
-import axios from "axios";
+import api from "./api.js";
 
 const URL = `${import.meta.env.VITE_BASE_URL}/monthly`;
 
@@ -8,7 +8,7 @@ const MonthlyGoalService = {
    */
   addGoal: async (data, accessToken) => {
     try {
-      const response = await axios.post(`${URL}/add`, data, {
+      const response = await api.post(`${URL}/add`, data, {
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },
@@ -25,7 +25,7 @@ const MonthlyGoalService = {
    */
   getGoalsByMonth: async (month, accessToken) => {
     try {
-      const response = await axios.get(`${URL}/by-month`, {
+      const response = await api.get(`${URL}/by-month`, {
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },
@@ -43,7 +43,7 @@ const MonthlyGoalService = {
    */
   updateGoal: async (id, updates, accessToken) => {
     try {
-      const response = await axios.put(`${URL}/update/${id}`, updates, {
+      const response = await api.put(`${URL}/update/${id}`, updates, {
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },
@@ -60,7 +60,7 @@ const MonthlyGoalService = {
    */
   deleteGoal: async (id, accessToken) => {
     try {
-      const response = await axios.delete(`${URL}/delete/${id}`, {
+      const response = await api.delete(`${URL}/delete/${id}`, {
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },

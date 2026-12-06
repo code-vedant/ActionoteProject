@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { useSelector, useDispatch } from "react-redux";
 import { useTheme } from "@/context/ThemeContext";
 import AuthService from "@/Services/auth.service";
-import { login } from "@/Store/auth.store";
+import { updateUser } from "@/Store/auth.store";
 
 const ProfilePage = () => {
   const { theme } = useTheme();
@@ -23,7 +23,7 @@ const ProfilePage = () => {
     reset,
   } = useForm({
     defaultValues: {
-      name: user.name,
+      fullName: user.fullName,
       email: user.email,
     },
   });
@@ -48,7 +48,7 @@ const ProfilePage = () => {
         formData.append("avatar", file);
         const response = await AuthService.updateAvatar(formData, accessToken);
         setAvatar(response.data.avatar);
-        dispatch(login({ user: { ...user, avatar: response.data.avatar }, accessToken }));
+        dispatch(updateUser({ ...user, avatar: response.data.avatar }));
         setMessage("Avatar updated successfully.");
       } catch (error) {
         setMessage("Failed to update avatar. Please try again.");
@@ -63,7 +63,7 @@ const ProfilePage = () => {
     setMessage("");
     try {
       const response = await AuthService.updateProfile(data, accessToken);
-      dispatch(login({ user: response.data, accessToken }));
+      dispatch(updateUser(response.data));
       setMessage("Profile updated successfully.");
       reset(data);
     } catch (error) {
@@ -77,8 +77,12 @@ const ProfilePage = () => {
     setLoading(true);
     setPasswordMessage("");
     try {
-      await AuthService.changePassword(data, accessToken);
-      setPasswordMessage("Password changed successfully.");
+      await AuthService.changePassword({
+        oldPassword: data.currentPassword,
+        newPassword: data.newPassword,
+      });
+      setPasswordMessage("Password changed. Please sign in again.");
+      dispatch({ type: "auth/logout" });
       resetPassword();
     } catch (error) {
       setPasswordMessage("Failed to change password. Please try again.");
@@ -126,7 +130,7 @@ const ProfilePage = () => {
             type="text"
             defaultValue={user.fullName}
             className={`w-full px-2 py-1 border ${theme === "dark" ? "bg-[#282828] border-[#444] text-white" : "border-gray-300"} rounded-full`}
-            {...register("name", { required: "Name is required" })}
+            {...register("fullName", { required: "Name is required" })}
           />
           {errors.name && <p className="text-red-500">{errors.name.message}</p>}
         </div>
@@ -171,7 +175,7 @@ const ProfilePage = () => {
           <input
             type="password"
             className={`w-full px-2 py-1 border ${theme === "dark" ? "bg-[#282828] border-[#444] text-white" : "border-gray-300"} rounded-full`}
-            {...registerPassword("newPassword", { required: "New password is required" })}
+            {...registerPassword("newPassword", { required: "New password is required", minLength: { value: 8, message: "Use at least 8 characters" } })}
           />
           {passwordErrors.newPassword && <p className="text-red-500">{passwordErrors.newPassword.message}</p>}
         </div>

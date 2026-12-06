@@ -1,4 +1,4 @@
-import axios from "axios";
+import api from "./api.js";
 
 const URL = import.meta.env.VITE_BASE_URL + "/draw";
 
@@ -6,7 +6,7 @@ const DrawService = {
     // Method to save or update a drawing
     saveDrawing: async (data, accessToken) => {
         try {
-            const response = await axios.post(`${URL}/save`, data, {
+            const response = await api.post(`${URL}/save`, data, {
                 headers: {
                     "Content-Type": "application/json",
                     Authorization: `Bearer ${accessToken}`,
@@ -20,9 +20,9 @@ const DrawService = {
     //Method to update the drawing
     updateDrawing: async (data, accessToken) => {
         try {
-            const response = await axios.put(`${URL}/update`, data, {
+            const response = await api.put(`${URL}/update`, data, {
                 headers: {
-                    "Content-Type": "multipart/form-data",
+                    "Content-Type": "application/json",
                     Authorization: `Bearer ${accessToken}`,
                 },
             });
@@ -34,7 +34,7 @@ const DrawService = {
     // Method to retrieve a drawing by ID with comments
     getDrawingWithComments: async (id, accessToken) => {
         try {
-            const response = await axios.get(`${URL}/${id}/comments`, {
+            const response = await api.get(`${URL}/${id}/comments`, {
                 headers: {
                     Authorization: `Bearer ${accessToken}`,
                 },
@@ -48,7 +48,7 @@ const DrawService = {
     // Method to retrieve a drawing by ID
     getDrawingById: async (id, accessToken) => {
         try {
-            const response = await axios.get(`${URL}/${id}`, {
+            const response = await api.get(`${URL}/${id}`, {
                 headers: {
                     Authorization: `Bearer ${accessToken}`,
                 },
@@ -61,7 +61,7 @@ const DrawService = {
     // Method to delete a drawing by ID
     deleteDrawingById: async (id, accessToken) => {
         try {
-            const response = await axios.delete(`${URL}/${id}`, {
+            const response = await api.delete(`${URL}/${id}`, {
                 headers: {
                     Authorization: `Bearer ${accessToken}`,
                 },
@@ -74,7 +74,7 @@ const DrawService = {
     // Method to retrieve all drawings for a user
     getDrawingsForUser: async (accessToken) => {
         try {
-            const response = await axios.get(`${URL}/user`, {
+            const response = await api.get(`${URL}/user`, {
                 headers: {
                     Authorization: `Bearer ${accessToken}`,
                 },

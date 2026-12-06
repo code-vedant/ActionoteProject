@@ -23,6 +23,7 @@ import TagPage from './Components/tags/TagPage.jsx';
 import ProfilePage from './Components/Profile/ProfilePage.jsx';
 import { GoogleOAuthProvider } from '@react-oauth/google'; 
 import CalendarHome from './Components/Calendars/CalendarHome.jsx';
+import AuthLayout from './Binders/AuthLayout.jsx';
 
 const router = createBrowserRouter([
   {
@@ -46,7 +47,7 @@ const router = createBrowserRouter([
   },
   {
     path: '/dashboard',
-    element: <Dashboard />,
+    element: <AuthLayout><Dashboard /></AuthLayout>,
     children: [
       {
         path: '/dashboard/',

@@ -1,11 +1,11 @@
-import axios from "axios";
+import api from "./api.js";
 
 const URL = import.meta.env.VITE_BASE_URL + "/tags";
 
 const TagsService = {
   createTag: async (data, accessToken) => {
     try {
-      const response = await axios.post(`${URL}/create`, data, {
+      const response = await api.post(`${URL}/create`, data, {
         headers: {
           Authorization: `Bearer ${accessToken}`,
           "Content-Type": "application/json",
@@ -23,7 +23,7 @@ const TagsService = {
 
   getUserTags: async (accessToken) => {
     try {
-      const response = await axios.get(`${URL}/user`, {
+      const response = await api.get(`${URL}/user`, {
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },
@@ -41,7 +41,7 @@ const TagsService = {
   getTagById: async (tagId, accessToken) => {
     
     try {
-      const response = await axios.get(`${URL}/${tagId}`, {
+      const response = await api.get(`${URL}/${tagId}`, {
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },
@@ -58,7 +58,7 @@ const TagsService = {
 
   updateTag: async (tagId, data, accessToken) => {
     try {
-      const response = await axios.put(`${URL}/${tagId}`, data, {
+      const response = await api.put(`${URL}/${tagId}`, data, {
         headers: {
           Authorization: `Bearer ${accessToken}`,
           "Content-Type": "application/json",
@@ -76,7 +76,7 @@ const TagsService = {
 
   deleteTag: async (tagId, accessToken) => {
     try {
-      const response = await axios.delete(`${URL}/delete/${tagId}`, {
+      const response = await api.delete(`${URL}/delete/${tagId}`, {
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },

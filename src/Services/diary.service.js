@@ -1,11 +1,11 @@
-import axios from "axios";
+import api from "./api.js";
 
 const URL = import.meta.env.VITE_BASE_URL + "/diary";
 
 const DiaryService = {
   getDiaries: async (accessToken) => {
     try {
-      const response = await axios.get(`${URL}/user`, {
+      const response = await api.get(`${URL}/user`, {
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },
@@ -19,7 +19,7 @@ const DiaryService = {
 
   getTodayDiary: async (accessToken) => {
     try {
-      const response = await axios.get(`${URL}/today`, {
+      const response = await api.get(`${URL}/today`, {
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },
@@ -33,7 +33,7 @@ const DiaryService = {
 
   getDiaryByDate: async (date, accessToken) => {
     try {
-      const response = await axios.get(`${URL}/bydate/${date}`, {
+      const response = await api.get(`${URL}/bydate/${date}`, {
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },
@@ -47,7 +47,7 @@ const DiaryService = {
 
   saveDiary: async (data, accessToken) => {
     try {
-      const response = await axios.post(`${URL}/save`, data, {
+      const response = await api.post(`${URL}/save`, data, {
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${accessToken}`,
@@ -62,7 +62,7 @@ const DiaryService = {
 
   deleteDiary: async (date, accessToken) => {
     try {
-      const response = await axios.delete(`${URL}/delete/${date}`, {
+      const response = await api.delete(`${URL}/delete/${date}`, {
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },
