@@ -77,7 +77,7 @@ function TodoBox({ refreshTrigger = 0 }) {
             </svg>
           </button>
           <button
-            onClick={() => changeDate(1)}
+            onClick={() => changeDate(+1)}
             aria-label="Next day"
             className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition hover:border-blue-600 hover:text-blue-600 dark:border-white/10 dark:text-slate-300 dark:hover:border-blue-500"
           >

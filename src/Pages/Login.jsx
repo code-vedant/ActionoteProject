@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { useForm } from "react-hook-form";
-import { Helmet } from "react-helmet";
 import { login as authLogin } from "@/Store/auth.store";
 import AuthService from "@/Services/auth.service";
 import GoogleAuth from "@/Components/Auth/GoogleLoginButton";
@@ -44,10 +43,6 @@ export default function Login() {
 
   return (
     <>
-      <Helmet>
-        <title>Sign in | Actionote</title>
-        <meta name="description" content="Sign in to your Actionote workspace." />
-      </Helmet>
       <AuthShell mode="login">
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
           <div>
